@@ -1,5 +1,5 @@
 develop: true
-in-memory: false
+in-memory: true
 dbpath: /data/avdatabase.db
 jwtpath: /data/secret
 api:

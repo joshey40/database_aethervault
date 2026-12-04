@@ -2,8 +2,12 @@ package handler
 
 import (
 	"net/http"
+	"strconv"
 
+	"github.com/go-chi/jwtauth/v5"
+	"github.com/go-chi/render"
 	"github.com/joshey40/database_aethervault/internal/services"
+	"go.uber.org/zap"
 )
 
 type SyncHandler struct {
@@ -17,9 +21,21 @@ func NewSyncHandler(sv *services.SyncService) *SyncHandler {
 }
 
 func (h *SyncHandler) UserPush(w http.ResponseWriter, r *http.Request) {
-
+	// h.sv.UserPush(r.Context())
 }
 
 func (h *SyncHandler) UserPull(w http.ResponseWriter, r *http.Request) {
-
+	userVersion, err := strconv.Atoi(r.PathValue("version"))
+	if err != nil {
+		zap.L().Error("Version must be an integer", zap.Error(err))
+		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+	}
+	_, claims, _ := jwtauth.FromContext(r.Context())
+	userID, ok := claims["user_id"].(string)
+	if !ok {
+		zap.L().Error("Could not read and convert user_id to string")
+		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+	}
+	content, err := h.sv.UserPull(r.Context(), userVersion, userID)
+	zap.L().Debug(content)
 }

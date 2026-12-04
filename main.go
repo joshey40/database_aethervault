@@ -21,6 +21,7 @@ import (
 	"github.com/joshey40/database_aethervault/internal/handler"
 	"github.com/joshey40/database_aethervault/internal/logger"
 	"github.com/joshey40/database_aethervault/internal/services"
+	"github.com/joshey40/database_aethervault/internal/tests"
 	"github.com/pressly/goose/v3"
 	"go.uber.org/zap"
 	_ "modernc.org/sqlite"
@@ -113,7 +114,7 @@ func main() {
 	zap.L().Info("Initial DB structure created")
 
 	// create services
-	userService := services.NewUserService(db, queries, tokenAuth)
+	userService := services.NewUserService(queries, tokenAuth)
 	syncService := services.NewSyncService(db, queries)
 
 	// create handlers
@@ -141,6 +142,10 @@ func main() {
 			zap.L().Fatal("server stopped for weird reason", zap.Error(err))
 		}
 	}()
+
+	zap.L().Debug("Creating dummy data")
+	dummyData := tests.DummyData{DB: db, Queries: queries}
+	dummyData.CreateData()
 
 	<-ctx.Done()
 	zap.L().Info("shutdown signal received")

@@ -1,12 +1,14 @@
+------------- User ------------- 
+
 -- name: ListUsers :many
 SELECT * FROM Users
 ORDER BY user_id;
 
 -- name: CreateUser :one
 INSERT INTO Users (
-  user_id, username, pwhash, role
+  user_id, username, pwhash, role, collection_version
 ) VALUES (
-  sqlc.arg(user_id), sqlc.arg(username), sqlc.arg(pwhash), sqlc.arg(role)
+  sqlc.arg(user_id), sqlc.arg(username), sqlc.arg(pwhash), sqlc.arg(role), sqlc.arg(collection_version)
 ) RETURNING *;
 
 -- name: GetUserByName :one
@@ -26,6 +28,8 @@ UPDATE Users
   set pwhash = sqlc.arg(pwhash)
 WHERE user_id = sqlc.arg(user_id);
 
+------------- Device -------------
+
 -- name: ListDevices :many
 SELECT * FROM Devices
 ORDER BY device_id;
@@ -39,7 +43,8 @@ INSERT INTO Devices (
 
 -- name: GetAllDevicesFromUser :many
 SELECT * FROM Devices
-WHERE user_id = sqlc.arg(user_id);
+WHERE user_id = sqlc.arg(user_id)
+ORDER BY device_id;
 
 -- name: GetDeviceByID :one
 SELECT * FROM Devices
@@ -51,4 +56,30 @@ WHERE device_id = sqlc.arg(device_id);
 
 -- name: GetDeviceByIDAndUserID :one
 SELECT * FROM Devices
-WHERE device_id = sqlc.arg(device_id) and user_id = sqlc.arg(user_id) LIMIT 1;
+WHERE device_id = sqlc.arg(device_id) AND user_id = sqlc.arg(user_id) LIMIT 1;
+
+------------- Folder -------------
+
+-- name: ListFolders :many
+SELECT * FROM Folders
+ORDER BY folder_id;
+
+-- name: CreateFolder :one
+INSERT INTO Folders (
+  folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at
+) VALUES (
+  sqlc.arg(folder_id), sqlc.arg(folder_name), sqlc.arg(parent_folder), sqlc.arg(is_private), sqlc.arg(color), sqlc.arg(is_deck), sqlc.arg(format), sqlc.arg(description), sqlc.arg(bracket), sqlc.arg(user_id), sqlc.arg(version_at)
+) RETURNING *;
+
+-- name: GetAllFoldersFromUser :many
+SELECT * FROM Folders
+WHERE user_id = sqlc.arg(user_id)
+ORDER BY folder_id;
+
+-- name: GetFolderByID :one
+SELECT * FROM Folders
+WHERE folder_id = sqlc.arg(folder_id);
+
+-- name: GetAllFoldersFromUserWithVer :many
+SELECT * FROM Folders
+WHERE user_id = sqlc.arg(user_id) AND version_at > sqlc.arg(user_version);

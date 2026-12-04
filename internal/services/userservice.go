@@ -2,7 +2,6 @@ package services
 
 import (
 	"context"
-	"database/sql"
 	"time"
 
 	"github.com/alexedwards/argon2id"
@@ -18,14 +17,12 @@ type Authservice interface {
 }
 
 type UserService struct {
-	DB        *sql.DB
 	Queries   *dbqueries.Queries
 	TokenAuth *jwtauth.JWTAuth
 }
 
-func NewUserService(db *sql.DB, queries *dbqueries.Queries, tokenAuth *jwtauth.JWTAuth) *UserService {
+func NewUserService(queries *dbqueries.Queries, tokenAuth *jwtauth.JWTAuth) *UserService {
 	return &UserService{
-		DB:        db,
 		Queries:   queries,
 		TokenAuth: tokenAuth,
 	}
@@ -54,10 +51,11 @@ func (s *UserService) CreateUser(ctx context.Context, username string, passwd st
 
 	// create user
 	userParams := dbqueries.CreateUserParams{
-		UserID:   userUUID,
-		Username: username,
-		Pwhash:   hash,
-		Role:     role,
+		UserID:            userUUID,
+		Username:          username,
+		Pwhash:            hash,
+		Role:              role,
+		CollectionVersion: 0,
 	}
 	user, err := s.Queries.CreateUser(ctx, userParams)
 	if err != nil {

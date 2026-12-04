@@ -7,6 +7,7 @@ package dbqueries
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/google/uuid"
 )
@@ -43,19 +44,73 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 	return i, err
 }
 
+const createFolder = `-- name: CreateFolder :one
+INSERT INTO Folders (
+  folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at
+) VALUES (
+  ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+) RETURNING folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at
+`
+
+type CreateFolderParams struct {
+	FolderID     uuid.UUID
+	FolderName   string
+	ParentFolder sql.NullString
+	IsPrivate    int64
+	Color        string
+	IsDeck       int64
+	Format       sql.NullString
+	Description  string
+	Bracket      sql.NullInt64
+	UserID       uuid.UUID
+	VersionAt    int64
+}
+
+func (q *Queries) CreateFolder(ctx context.Context, arg CreateFolderParams) (Folder, error) {
+	row := q.db.QueryRowContext(ctx, createFolder,
+		arg.FolderID,
+		arg.FolderName,
+		arg.ParentFolder,
+		arg.IsPrivate,
+		arg.Color,
+		arg.IsDeck,
+		arg.Format,
+		arg.Description,
+		arg.Bracket,
+		arg.UserID,
+		arg.VersionAt,
+	)
+	var i Folder
+	err := row.Scan(
+		&i.FolderID,
+		&i.FolderName,
+		&i.ParentFolder,
+		&i.IsPrivate,
+		&i.Color,
+		&i.IsDeck,
+		&i.Format,
+		&i.Description,
+		&i.Bracket,
+		&i.UserID,
+		&i.VersionAt,
+	)
+	return i, err
+}
+
 const createUser = `-- name: CreateUser :one
 INSERT INTO Users (
-  user_id, username, pwhash, role
+  user_id, username, pwhash, role, collection_version
 ) VALUES (
-  ?1, ?2, ?3, ?4
+  ?1, ?2, ?3, ?4, ?5
 ) RETURNING user_id, username, pwhash, role, collection_version
 `
 
 type CreateUserParams struct {
-	UserID   uuid.UUID
-	Username string
-	Pwhash   string
-	Role     int64
+	UserID            uuid.UUID
+	Username          string
+	Pwhash            string
+	Role              int64
+	CollectionVersion int64
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -64,6 +119,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Username,
 		arg.Pwhash,
 		arg.Role,
+		arg.CollectionVersion,
 	)
 	var i User
 	err := row.Scan(
@@ -99,6 +155,7 @@ func (q *Queries) DeleteUser(ctx context.Context, userID uuid.UUID) error {
 const getAllDevicesFromUser = `-- name: GetAllDevicesFromUser :many
 SELECT device_id, user_id, last_seen, device_name FROM Devices
 WHERE user_id = ?1
+ORDER BY device_id
 `
 
 func (q *Queries) GetAllDevicesFromUser(ctx context.Context, userID uuid.UUID) ([]Device, error) {
@@ -115,6 +172,92 @@ func (q *Queries) GetAllDevicesFromUser(ctx context.Context, userID uuid.UUID) (
 			&i.UserID,
 			&i.LastSeen,
 			&i.DeviceName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllFoldersFromUser = `-- name: GetAllFoldersFromUser :many
+SELECT folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at FROM Folders
+WHERE user_id = ?1
+ORDER BY folder_id
+`
+
+func (q *Queries) GetAllFoldersFromUser(ctx context.Context, userID uuid.UUID) ([]Folder, error) {
+	rows, err := q.db.QueryContext(ctx, getAllFoldersFromUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Folder
+	for rows.Next() {
+		var i Folder
+		if err := rows.Scan(
+			&i.FolderID,
+			&i.FolderName,
+			&i.ParentFolder,
+			&i.IsPrivate,
+			&i.Color,
+			&i.IsDeck,
+			&i.Format,
+			&i.Description,
+			&i.Bracket,
+			&i.UserID,
+			&i.VersionAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllFoldersFromUserWithVer = `-- name: GetAllFoldersFromUserWithVer :many
+SELECT folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at FROM Folders
+WHERE user_id = ?1 AND version_at > ?2
+`
+
+type GetAllFoldersFromUserWithVerParams struct {
+	UserID      uuid.UUID
+	UserVersion int64
+}
+
+func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFoldersFromUserWithVerParams) ([]Folder, error) {
+	rows, err := q.db.QueryContext(ctx, getAllFoldersFromUserWithVer, arg.UserID, arg.UserVersion)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Folder
+	for rows.Next() {
+		var i Folder
+		if err := rows.Scan(
+			&i.FolderID,
+			&i.FolderName,
+			&i.ParentFolder,
+			&i.IsPrivate,
+			&i.Color,
+			&i.IsDeck,
+			&i.Format,
+			&i.Description,
+			&i.Bracket,
+			&i.UserID,
+			&i.VersionAt,
 		); err != nil {
 			return nil, err
 		}
@@ -148,7 +291,7 @@ func (q *Queries) GetDeviceByID(ctx context.Context, deviceID uuid.UUID) (Device
 
 const getDeviceByIDAndUserID = `-- name: GetDeviceByIDAndUserID :one
 SELECT device_id, user_id, last_seen, device_name FROM Devices
-WHERE device_id = ?1 and user_id = ?2 LIMIT 1
+WHERE device_id = ?1 AND user_id = ?2 LIMIT 1
 `
 
 type GetDeviceByIDAndUserIDParams struct {
@@ -164,6 +307,30 @@ func (q *Queries) GetDeviceByIDAndUserID(ctx context.Context, arg GetDeviceByIDA
 		&i.UserID,
 		&i.LastSeen,
 		&i.DeviceName,
+	)
+	return i, err
+}
+
+const getFolderByID = `-- name: GetFolderByID :one
+SELECT folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at FROM Folders
+WHERE folder_id = ?1
+`
+
+func (q *Queries) GetFolderByID(ctx context.Context, folderID uuid.UUID) (Folder, error) {
+	row := q.db.QueryRowContext(ctx, getFolderByID, folderID)
+	var i Folder
+	err := row.Scan(
+		&i.FolderID,
+		&i.FolderName,
+		&i.ParentFolder,
+		&i.IsPrivate,
+		&i.Color,
+		&i.IsDeck,
+		&i.Format,
+		&i.Description,
+		&i.Bracket,
+		&i.UserID,
+		&i.VersionAt,
 	)
 	return i, err
 }
@@ -205,10 +372,12 @@ func (q *Queries) GetUserByName(ctx context.Context, username string) (User, err
 }
 
 const listDevices = `-- name: ListDevices :many
+
 SELECT device_id, user_id, last_seen, device_name FROM Devices
 ORDER BY device_id
 `
 
+// ----------- Device -------------
 func (q *Queries) ListDevices(ctx context.Context) ([]Device, error) {
 	rows, err := q.db.QueryContext(ctx, listDevices)
 	if err != nil {
@@ -237,11 +406,55 @@ func (q *Queries) ListDevices(ctx context.Context) ([]Device, error) {
 	return items, nil
 }
 
+const listFolders = `-- name: ListFolders :many
+
+SELECT folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at FROM Folders
+ORDER BY folder_id
+`
+
+// ----------- Folder -------------
+func (q *Queries) ListFolders(ctx context.Context) ([]Folder, error) {
+	rows, err := q.db.QueryContext(ctx, listFolders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Folder
+	for rows.Next() {
+		var i Folder
+		if err := rows.Scan(
+			&i.FolderID,
+			&i.FolderName,
+			&i.ParentFolder,
+			&i.IsPrivate,
+			&i.Color,
+			&i.IsDeck,
+			&i.Format,
+			&i.Description,
+			&i.Bracket,
+			&i.UserID,
+			&i.VersionAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUsers = `-- name: ListUsers :many
+
 SELECT user_id, username, pwhash, role, collection_version FROM Users
 ORDER BY user_id
 `
 
+// ----------- User -------------
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 	rows, err := q.db.QueryContext(ctx, listUsers)
 	if err != nil {

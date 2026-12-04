@@ -10,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-type Collectionentries struct {
+type Collectionentry struct {
 	CollectionEntryID string
 	ScryfallID        string
 	IsProxy           int64
@@ -31,8 +31,8 @@ type Device struct {
 	DeviceName string
 }
 
-type Folders struct {
-	FolderID     string
+type Folder struct {
+	FolderID     uuid.UUID
 	FolderName   string
 	ParentFolder sql.NullString
 	IsPrivate    int64
@@ -41,7 +41,7 @@ type Folders struct {
 	Format       sql.NullString
 	Description  string
 	Bracket      sql.NullInt64
-	UserID       string
+	UserID       uuid.UUID
 	VersionAt    int64
 }
 

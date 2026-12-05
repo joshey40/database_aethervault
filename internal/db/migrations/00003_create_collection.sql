@@ -17,7 +17,7 @@ CREATE TABLE CollectionEntries (
 );
 CREATE TABLE Folders (
 	folder_id TEXT NOT NULL UNIQUE,
-	folder_name TEXT NOT NULL UNIQUE,
+	folder_name TEXT NOT NULL,
 	parent_folder TEXT,
 	is_private INTEGER NOT NULL,
 	color TEXT NOT NULL,

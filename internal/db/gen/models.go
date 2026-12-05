@@ -34,7 +34,7 @@ type Device struct {
 type Folder struct {
 	FolderID     uuid.UUID
 	FolderName   string
-	ParentFolder sql.NullString
+	ParentFolder uuid.NullUUID
 	IsPrivate    int64
 	Color        string
 	IsDeck       int64

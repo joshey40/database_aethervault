@@ -34,11 +34,41 @@ func (d *DummyData) CreateData() {
 		LastSeen:   1234,
 		DeviceName: "CoolDevice",
 	}
-	folderUUID, _ := uuid.NewV7()
-	folderParams := dbqueries.CreateFolderParams{
-		FolderID:     folderUUID,
+	folderUUID1, _ := uuid.NewV7()
+	folderParams1 := dbqueries.CreateFolderParams{
+		FolderID:     folderUUID1,
+		FolderName:   "CoolFolder2",
+		ParentFolder: uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		IsPrivate:    0,
+		Color:        "aabbcc",
+		IsDeck:       0,
+		Format:       sql.NullString{},
+		Description:  "A very cool Folder",
+		Bracket:      sql.NullInt64{},
+		UserID:       userUUID,
+		VersionAt:    1,
+	}
+
+	folderUUID2, _ := uuid.NewV7()
+	folderParams2 := dbqueries.CreateFolderParams{
+		FolderID:     folderUUID2,
+		FolderName:   "CoolFolder3",
+		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
+		IsPrivate:    0,
+		Color:        "aabbcc",
+		IsDeck:       0,
+		Format:       sql.NullString{},
+		Description:  "A very cool Folder",
+		Bracket:      sql.NullInt64{},
+		UserID:       userUUID,
+		VersionAt:    1,
+	}
+
+	folderUUID3, _ := uuid.NewV7()
+	folderParams3 := dbqueries.CreateFolderParams{
+		FolderID:     folderUUID3,
 		FolderName:   "CoolFolder",
-		ParentFolder: sql.NullString{},
+		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		IsPrivate:    0,
 		Color:        "aabbcc",
 		IsDeck:       0,
@@ -58,8 +88,16 @@ func (d *DummyData) CreateData() {
 		zap.L().Error("Could not create Device", zap.Error(err))
 	}
 
-	_, err = d.Queries.CreateFolder(ctx, folderParams)
+	_, err = d.Queries.CreateFolder(ctx, folderParams1)
 	if err != nil {
-		zap.L().Error("Could not create folder", zap.Error(err))
+		zap.L().Error("Could not create folder 1", zap.Error(err))
+	}
+	_, err = d.Queries.CreateFolder(ctx, folderParams2)
+	if err != nil {
+		zap.L().Error("Could not create folder 2", zap.Error(err))
+	}
+	_, err = d.Queries.CreateFolder(ctx, folderParams3)
+	if err != nil {
+		zap.L().Error("Could not create folder 3", zap.Error(err))
 	}
 }

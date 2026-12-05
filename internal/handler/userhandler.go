@@ -72,7 +72,7 @@ func (h *UserHandler) LoginUser(w http.ResponseWriter, r *http.Request) {
 		AuthToken: token,
 	}
 
-	render.Status(r, http.StatusCreated)
+	render.Status(r, http.StatusOK)
 	render.Render(w, r, response)
 }
 
@@ -87,11 +87,4 @@ func (h *UserHandler) LogoutUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *UserHandler) Status(w http.ResponseWriter, r *http.Request) {
 	render.Status(r, http.StatusOK)
-}
-
-func MakeErrResponse(status int, text string) *ErrResponse {
-	return &ErrResponse{
-		HTTPStatusCode: status,
-		StatusText:     text,
-	}
 }

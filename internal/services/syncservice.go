@@ -3,7 +3,6 @@ package services
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 
 	"github.com/google/uuid"
 	dbqueries "github.com/joshey40/database_aethervault/internal/db/gen"
@@ -28,19 +27,19 @@ func NewSyncService(db *sql.DB, queries *dbqueries.Queries) *SyncService {
 	}
 }
 
-func (s *SyncService) UserPush(ctx context.Context, data string, userVersion int, userID string) error {
+func (s *SyncService) UserPush(ctx context.Context, data SyncObject, userVersion int, userID string) error {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
 		return ErrNegVersion
 	}
 
-	var folders SyncObject
+	// var folders SyncObject
 
-	err := json.Unmarshal([]byte(data), &folders)
-	if err != nil {
-		zap.L().Warn("The user push content unmarshalling failed", zap.Error(err))
-		return ErrInvalidPushData
-	}
+	// err := json.Unmarshal([]byte(data), &folders)
+	// if err != nil {
+	// 	zap.L().Warn("The user push content unmarshalling failed", zap.Error(err))
+	// 	return ErrInvalidPushData
+	// }
 
 	tx, err := s.DB.BeginTx(ctx, &sql.TxOptions{Isolation: 0})
 	if err != nil {
@@ -49,7 +48,7 @@ func (s *SyncService) UserPush(ctx context.Context, data string, userVersion int
 	}
 	defer tx.Rollback()
 	qtx := s.Queries.WithTx(tx)
-	for _, folder := range folders.Folders {
+	for _, folder := range data.Folders {
 		params := dbqueries.CreateFolderParams(folder)
 		_, err = qtx.CreateFolder(ctx, params)
 		if err != nil {
@@ -62,10 +61,10 @@ func (s *SyncService) UserPush(ctx context.Context, data string, userVersion int
 	return nil
 }
 
-func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID string) (string, error) {
+func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID string) (*SyncObject, error) {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
-		return "", ErrNegVersion
+		return &SyncObject{}, ErrNegVersion
 	}
 	userUUID, err := uuid.Parse(userID)
 	if err != nil {
@@ -78,14 +77,11 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 	folders, err := s.Queries.GetAllFoldersFromUserWithVer(ctx, folderQueryParams)
 	if err != nil {
 		zap.L().Error("Retreiving user folders was not successful", zap.Error(err))
-		return "", ErrInternal
+		return &SyncObject{}, ErrInternal
 	}
-	syncFolder := SyncObject{
+	syncObject := SyncObject{
 		Folders: folders,
 	}
-	jsonFolder, err := json.Marshal(syncFolder)
-	if err != nil {
-		zap.L().Error("Marshalling the Folders did not work", zap.Error(err))
-	}
-	return string(jsonFolder), nil
+
+	return &syncObject, nil
 }

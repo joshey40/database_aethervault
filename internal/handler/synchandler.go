@@ -36,6 +36,16 @@ func (h *SyncHandler) UserPull(w http.ResponseWriter, r *http.Request) {
 		zap.L().Error("Could not read and convert user_id to string")
 		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
 	}
-	content, err := h.sv.UserPull(r.Context(), userVersion, userID)
-	zap.L().Debug(content)
+	syncObject, err := h.sv.UserPull(r.Context(), userVersion, userID)
+
+	// data, err = json.Marshal(syncObject)
+	// if err != nil {
+	// 	zap.L().Error("Marshalling the Folders did not work", zap.Error(err))
+	// 	render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+	// }
+
+	response := &TestResponse{*syncObject}
+
+	render.Status(r, http.StatusOK)
+	render.Render(w, r, response)
 }

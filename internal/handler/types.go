@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/render"
+	"github.com/joshey40/database_aethervault/internal/services"
 )
 
 type RegisterData struct {
@@ -47,5 +48,21 @@ type ErrResponse struct {
 
 func (e *ErrResponse) Render(w http.ResponseWriter, r *http.Request) error {
 	render.Status(r, e.HTTPStatusCode)
+	return nil
+}
+
+type UserPullResponse struct {
+	Data string `json:"data"`
+}
+
+func (us *UserPullResponse) Render(w http.ResponseWriter, r *http.Request) error {
+	return nil
+}
+
+type TestResponse struct {
+	services.SyncObject
+}
+
+func (us *TestResponse) Render(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }

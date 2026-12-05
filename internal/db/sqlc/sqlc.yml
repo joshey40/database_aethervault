@@ -18,3 +18,6 @@ sql:
             go_type: "github.com/google/uuid.UUID"
           - column: "folders.user_id"
             go_type: "github.com/google/uuid.UUID"
+          - column: "folders.parent_folder"
+            nullable: true
+            go_type: "github.com/google/uuid.NullUUID"

@@ -46,6 +46,8 @@ func CreateRouter(config *config.Config, uh *handler.UserHandler, sh *handler.Sy
 		r.Use(jwtauth.Verifier(tokenAuth))
 		r.Use(mw.Authenticator(tokenAuth))
 
+		r.Get("/currVersion", sh.CurrVersion)
+
 		r.Get("/{version}", sh.UserPull)
 		r.Post("/{version}", sh.UserPush)
 	})

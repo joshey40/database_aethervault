@@ -52,17 +52,17 @@ func (e *ErrResponse) Render(w http.ResponseWriter, r *http.Request) error {
 }
 
 type UserPullResponse struct {
-	Data string `json:"data"`
+	services.SyncObject
 }
 
 func (us *UserPullResponse) Render(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-type TestResponse struct {
-	services.SyncObject
+type CurrVersionResponse struct {
+	UserVersion int `json:"version"`
 }
 
-func (us *TestResponse) Render(w http.ResponseWriter, r *http.Request) error {
+func (us *CurrVersionResponse) Render(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }

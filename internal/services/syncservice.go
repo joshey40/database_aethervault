@@ -106,3 +106,18 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 
 	return &syncObject, nil
 }
+
+func (s *SyncService) CurrVersion(ctx context.Context, userID string) (int, error) {
+	userUUID, err := uuid.Parse(userID)
+	if err != nil {
+		zap.L().Warn("Converting userID to uuid was not successful", zap.String("userID", userID), zap.Error(err))
+		return -1, ErrInternal
+	}
+
+	user, err := s.Queries.GetUserByID(ctx, userUUID)
+	if err != nil {
+		zap.L().Error("Retreiving user was not successful", zap.Error(err))
+		return -1, ErrInternal
+	}
+	return int(user.CollectionVersion), nil
+}

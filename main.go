@@ -107,10 +107,7 @@ func main() {
 	if err != nil {
 		zap.L().Fatal("Creating DB structure failed", zap.Error(err))
 	}
-	// err = db.Close()
-	// if err != nil {
-	// 	zap.L().Fatal("Closing the initial db connection failed", zap.Error(err))
-	// }
+
 	zap.L().Info("Initial DB structure created")
 
 	// create services

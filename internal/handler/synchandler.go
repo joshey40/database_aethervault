@@ -21,6 +21,27 @@ func NewSyncHandler(sv *services.SyncService) *SyncHandler {
 	}
 }
 
+func (h *SyncHandler) CurrVersion(w http.ResponseWriter, r *http.Request) {
+	_, claims, _ := jwtauth.FromContext(r.Context())
+	userID, ok := claims["user_id"].(string)
+	if !ok {
+		zap.L().Error("Could not read and convert user_id to string")
+		render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+		return
+	}
+	version, err := h.sv.CurrVersion(r.Context(), userID)
+	if err != nil {
+		render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+		return
+	}
+	response := &CurrVersionResponse{
+		UserVersion: version,
+	}
+
+	render.Status(r, http.StatusOK)
+	render.Render(w, r, response)
+}
+
 func (h *SyncHandler) UserPush(w http.ResponseWriter, r *http.Request) {
 	// h.sv.UserPush(r.Context())
 }
@@ -49,7 +70,7 @@ func (h *SyncHandler) UserPull(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response := &TestResponse{*syncObject}
+	response := &UserPullResponse{*syncObject}
 
 	render.Status(r, http.StatusOK)
 	render.Render(w, r, response)

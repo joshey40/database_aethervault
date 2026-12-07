@@ -12,6 +12,59 @@ import (
 	"github.com/google/uuid"
 )
 
+const createCollectionEntry = `-- name: CreateCollectionEntry :one
+INSERT INTO CollectionEntries (
+  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned
+) VALUES (
+  ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11
+) RETURNING collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned
+`
+
+type CreateCollectionEntryParams struct {
+	CollectionEntryID uuid.UUID
+	ScryfallID        string
+	IsProxy           int64
+	IsAltered         int64
+	IsSigned          int64
+	Quality           int64
+	UserID            uuid.UUID
+	Finish            int64
+	FolderID          uuid.UUID
+	VersionAt         int64
+	IsOwned           int64
+}
+
+func (q *Queries) CreateCollectionEntry(ctx context.Context, arg CreateCollectionEntryParams) (Collectionentry, error) {
+	row := q.db.QueryRowContext(ctx, createCollectionEntry,
+		arg.CollectionEntryID,
+		arg.ScryfallID,
+		arg.IsProxy,
+		arg.IsAltered,
+		arg.IsSigned,
+		arg.Quality,
+		arg.UserID,
+		arg.Finish,
+		arg.FolderID,
+		arg.VersionAt,
+		arg.IsOwned,
+	)
+	var i Collectionentry
+	err := row.Scan(
+		&i.CollectionEntryID,
+		&i.ScryfallID,
+		&i.IsProxy,
+		&i.IsAltered,
+		&i.IsSigned,
+		&i.Quality,
+		&i.UserID,
+		&i.Finish,
+		&i.FolderID,
+		&i.VersionAt,
+		&i.IsOwned,
+	)
+	return i, err
+}
+
 const createDevice = `-- name: CreateDevice :one
 INSERT INTO Devices (
   device_id, user_id, last_seen, device_name
@@ -152,6 +205,92 @@ func (q *Queries) DeleteUser(ctx context.Context, userID uuid.UUID) error {
 	return err
 }
 
+const getAllCollectionEntriesFromUser = `-- name: GetAllCollectionEntriesFromUser :many
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned FROM CollectionEntries
+WHERE user_id = ?1
+ORDER BY collection_entry_id
+`
+
+func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID uuid.UUID) ([]Collectionentry, error) {
+	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Collectionentry
+	for rows.Next() {
+		var i Collectionentry
+		if err := rows.Scan(
+			&i.CollectionEntryID,
+			&i.ScryfallID,
+			&i.IsProxy,
+			&i.IsAltered,
+			&i.IsSigned,
+			&i.Quality,
+			&i.UserID,
+			&i.Finish,
+			&i.FolderID,
+			&i.VersionAt,
+			&i.IsOwned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAllCollectionEntriesFromUserWithVer = `-- name: GetAllCollectionEntriesFromUserWithVer :many
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned FROM CollectionEntries
+WHERE user_id = ?1 AND version_at > ?2
+`
+
+type GetAllCollectionEntriesFromUserWithVerParams struct {
+	UserID      uuid.UUID
+	UserVersion int64
+}
+
+func (q *Queries) GetAllCollectionEntriesFromUserWithVer(ctx context.Context, arg GetAllCollectionEntriesFromUserWithVerParams) ([]Collectionentry, error) {
+	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUserWithVer, arg.UserID, arg.UserVersion)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Collectionentry
+	for rows.Next() {
+		var i Collectionentry
+		if err := rows.Scan(
+			&i.CollectionEntryID,
+			&i.ScryfallID,
+			&i.IsProxy,
+			&i.IsAltered,
+			&i.IsSigned,
+			&i.Quality,
+			&i.UserID,
+			&i.Finish,
+			&i.FolderID,
+			&i.VersionAt,
+			&i.IsOwned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getAllDevicesFromUser = `-- name: GetAllDevicesFromUser :many
 SELECT device_id, user_id, last_seen, device_name FROM Devices
 WHERE user_id = ?1
@@ -272,6 +411,30 @@ func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFo
 	return items, nil
 }
 
+const getCollectionEntryByID = `-- name: GetCollectionEntryByID :one
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned FROM  CollectionEntries
+WHERE collection_entry_id = ?1
+`
+
+func (q *Queries) GetCollectionEntryByID(ctx context.Context, collectionEntryID uuid.UUID) (Collectionentry, error) {
+	row := q.db.QueryRowContext(ctx, getCollectionEntryByID, collectionEntryID)
+	var i Collectionentry
+	err := row.Scan(
+		&i.CollectionEntryID,
+		&i.ScryfallID,
+		&i.IsProxy,
+		&i.IsAltered,
+		&i.IsSigned,
+		&i.Quality,
+		&i.UserID,
+		&i.Finish,
+		&i.FolderID,
+		&i.VersionAt,
+		&i.IsOwned,
+	)
+	return i, err
+}
+
 const getDeviceByID = `-- name: GetDeviceByID :one
 SELECT device_id, user_id, last_seen, device_name FROM Devices
 WHERE device_id = ?1 LIMIT 1
@@ -369,6 +532,48 @@ func (q *Queries) GetUserByName(ctx context.Context, username string) (User, err
 		&i.CollectionVersion,
 	)
 	return i, err
+}
+
+const listCollectionEntries = `-- name: ListCollectionEntries :many
+
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned FROM CollectionEntries
+ORDER BY collection_entry_id
+`
+
+// ----------- CollectionEntry -------------
+func (q *Queries) ListCollectionEntries(ctx context.Context) ([]Collectionentry, error) {
+	rows, err := q.db.QueryContext(ctx, listCollectionEntries)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Collectionentry
+	for rows.Next() {
+		var i Collectionentry
+		if err := rows.Scan(
+			&i.CollectionEntryID,
+			&i.ScryfallID,
+			&i.IsProxy,
+			&i.IsAltered,
+			&i.IsSigned,
+			&i.Quality,
+			&i.UserID,
+			&i.Finish,
+			&i.FolderID,
+			&i.VersionAt,
+			&i.IsOwned,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listDevices = `-- name: ListDevices :many

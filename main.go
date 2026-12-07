@@ -143,9 +143,11 @@ func main() {
 		}
 	}()
 
-	zap.L().Debug("Creating dummy data")
-	dummyData := tests.DummyData{DB: db, Queries: queries}
-	dummyData.CreateData()
+	if config.Develop && config.DummyData {
+		zap.L().Debug("Creating dummy data")
+		dummyData := tests.DummyData{DB: db, Queries: queries}
+		dummyData.CreateData()
+	}
 
 	<-ctx.Done()
 	zap.L().Info("shutdown signal received")

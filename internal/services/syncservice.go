@@ -69,6 +69,7 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 	userUUID, err := uuid.Parse(userID)
 	if err != nil {
 		zap.L().Warn("Converting userID to uuid was not successful", zap.String("userID", userID), zap.Error(err))
+		return &SyncObject{}, ErrInternal
 	}
 	folderQueryParams := dbqueries.GetAllFoldersFromUserWithVerParams{
 		UserID:      userUUID,
@@ -79,8 +80,28 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 		zap.L().Error("Retreiving user folders was not successful", zap.Error(err))
 		return &SyncObject{}, ErrInternal
 	}
+
+	user, err := s.Queries.GetUserByID(ctx, userUUID)
+	if err != nil {
+		zap.L().Error("Retreiving user was not successful", zap.Error(err))
+		return &SyncObject{}, ErrInternal
+	}
+
+	collectionEntryQueryParams := dbqueries.GetAllCollectionEntriesFromUserWithVerParams{
+		UserID:      userUUID,
+		UserVersion: int64(userVersion),
+	}
+
+	collectionEntries, err := s.Queries.GetAllCollectionEntriesFromUserWithVer(ctx, collectionEntryQueryParams)
+	if err != nil {
+		zap.L().Error("Retreiving user collection entries was not successful", zap.Error(err))
+		return &SyncObject{}, ErrInternal
+	}
+
 	syncObject := SyncObject{
-		Folders: folders,
+		CurrVersion:       int(user.CollectionVersion),
+		Folders:           folders,
+		CollectionEntries: collectionEntries,
 	}
 
 	return &syncObject, nil

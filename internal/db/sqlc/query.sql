@@ -83,3 +83,29 @@ WHERE folder_id = sqlc.arg(folder_id);
 -- name: GetAllFoldersFromUserWithVer :many
 SELECT * FROM Folders
 WHERE user_id = sqlc.arg(user_id) AND version_at > sqlc.arg(user_version);
+
+------------- CollectionEntry -------------
+
+-- name: ListCollectionEntries :many
+SELECT * FROM CollectionEntries
+ORDER BY collection_entry_id;
+
+-- name: CreateCollectionEntry :one
+INSERT INTO CollectionEntries (
+  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned
+) VALUES (
+  sqlc.arg(collection_entry_id), sqlc.arg(scryfall_id), sqlc.arg(is_proxy), sqlc.arg(is_altered), sqlc.arg(is_signed), sqlc.arg(quality), sqlc.arg(user_id), sqlc.arg(finish), sqlc.arg(folder_id), sqlc.arg(version_at), sqlc.arg(is_owned)
+) RETURNING *;
+
+-- name: GetAllCollectionEntriesFromUser :many
+SELECT * FROM CollectionEntries
+WHERE user_id = sqlc.arg(user_id)
+ORDER BY collection_entry_id;
+
+-- name: GetCollectionEntryByID :one
+SELECT * FROM  CollectionEntries
+WHERE collection_entry_id = sqlc.arg(collection_entry_id);
+
+-- name: GetAllCollectionEntriesFromUserWithVer :many
+SELECT * FROM CollectionEntries
+WHERE user_id = sqlc.arg(user_id) AND version_at > sqlc.arg(user_version);

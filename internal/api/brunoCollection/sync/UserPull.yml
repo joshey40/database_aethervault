@@ -11,11 +11,6 @@ http:
       value: BEARER {{token}}
   auth: inherit
 
-runtime:
-  variables:
-    - name: token
-      value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkZXZpY2VfaWQiOiIwMWEyNDA5Mi1lOTIwLTdiYTYtYTdiMy1iNDk3MmM4NmNiYWQiLCJ1c2VyX2lkIjoiMDFhMjQwOTItNmZiOS03NjVhLWI4OTktNzMwNDI5NzA0OGY5In0.wHPpyDpmFlRz2YgNDq7hL1XzvC_XaT8OfacW_tkuJMo
-
 settings:
   encodeUrl: true
   timeout: 0

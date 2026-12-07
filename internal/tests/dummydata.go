@@ -25,7 +25,7 @@ func (d *DummyData) CreateData() {
 		Username:          "CoolGuy",
 		Pwhash:            hash,
 		Role:              0,
-		CollectionVersion: 0,
+		CollectionVersion: 3,
 	}
 	deviceUUID, _ := uuid.NewV7()
 	deviceParams := dbqueries.CreateDeviceParams{
@@ -37,7 +37,7 @@ func (d *DummyData) CreateData() {
 	folderUUID1, _ := uuid.NewV7()
 	folderParams1 := dbqueries.CreateFolderParams{
 		FolderID:     folderUUID1,
-		FolderName:   "CoolFolder2",
+		FolderName:   "CoolFolder1",
 		ParentFolder: uuid.NullUUID{UUID: uuid.Nil, Valid: false},
 		IsPrivate:    0,
 		Color:        "aabbcc",
@@ -52,6 +52,21 @@ func (d *DummyData) CreateData() {
 	folderUUID2, _ := uuid.NewV7()
 	folderParams2 := dbqueries.CreateFolderParams{
 		FolderID:     folderUUID2,
+		FolderName:   "CoolFolder2",
+		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
+		IsPrivate:    0,
+		Color:        "aabbcc",
+		IsDeck:       0,
+		Format:       sql.NullString{},
+		Description:  "A very cool Folder",
+		Bracket:      sql.NullInt64{},
+		UserID:       userUUID,
+		VersionAt:    3,
+	}
+
+	folderUUID3, _ := uuid.NewV7()
+	folderParams3 := dbqueries.CreateFolderParams{
+		FolderID:     folderUUID3,
 		FolderName:   "CoolFolder3",
 		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		IsPrivate:    0,
@@ -61,23 +76,24 @@ func (d *DummyData) CreateData() {
 		Description:  "A very cool Folder",
 		Bracket:      sql.NullInt64{},
 		UserID:       userUUID,
-		VersionAt:    1,
+		VersionAt:    2,
 	}
 
-	folderUUID3, _ := uuid.NewV7()
-	folderParams3 := dbqueries.CreateFolderParams{
-		FolderID:     folderUUID3,
-		FolderName:   "CoolFolder",
-		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
-		IsPrivate:    0,
-		Color:        "aabbcc",
-		IsDeck:       0,
-		Format:       sql.NullString{},
-		Description:  "A very cool Folder",
-		Bracket:      sql.NullInt64{},
-		UserID:       userUUID,
-		VersionAt:    1,
+	ceUUID, _ := uuid.NewV7()
+	ceParams := dbqueries.CreateCollectionEntryParams{
+		CollectionEntryID: ceUUID,
+		ScryfallID:        "scryfallID",
+		IsProxy:           0,
+		IsAltered:         0,
+		IsSigned:          0,
+		Quality:           3,
+		UserID:            userUUID,
+		Finish:            1,
+		FolderID:          folderUUID1,
+		VersionAt:         1,
+		IsOwned:           1,
 	}
+
 	_, err := d.Queries.CreateUser(ctx, userParams)
 	if err != nil {
 		zap.L().Error("Could not create user", zap.Error(err))
@@ -99,5 +115,9 @@ func (d *DummyData) CreateData() {
 	_, err = d.Queries.CreateFolder(ctx, folderParams3)
 	if err != nil {
 		zap.L().Error("Could not create folder 3", zap.Error(err))
+	}
+	_, err = d.Queries.CreateCollectionEntry(ctx, ceParams)
+	if err != nil {
+		zap.L().Error("Could not create collection entry", zap.Error(err))
 	}
 }

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -29,20 +30,24 @@ func (h *SyncHandler) UserPull(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		zap.L().Error("Version must be an integer", zap.Error(err))
 		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+		return
 	}
 	_, claims, _ := jwtauth.FromContext(r.Context())
 	userID, ok := claims["user_id"].(string)
 	if !ok {
 		zap.L().Error("Could not read and convert user_id to string")
-		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+		render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+		return
 	}
 	syncObject, err := h.sv.UserPull(r.Context(), userVersion, userID)
-
-	// data, err = json.Marshal(syncObject)
-	// if err != nil {
-	// 	zap.L().Error("Marshalling the Folders did not work", zap.Error(err))
-	// 	render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
-	// }
+	if err != nil {
+		if errors.Is(err, services.ErrNegVersion) {
+			render.Render(w, r, MakeErrResponse(400, err.Error()))
+		} else {
+			render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+		}
+		return
+	}
 
 	response := &TestResponse{*syncObject}
 

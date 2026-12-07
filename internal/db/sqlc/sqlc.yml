@@ -21,3 +21,9 @@ sql:
           - column: "folders.parent_folder"
             nullable: true
             go_type: "github.com/google/uuid.NullUUID"
+          - column: "collectionentries.collection_entry_id"
+            go_type: "github.com/google/uuid.UUID"
+          - column: "collectionentries.user_id"
+            go_type: "github.com/google/uuid.UUID"
+          - column: "collectionentries.folder_id"
+            go_type: "github.com/google/uuid.UUID"

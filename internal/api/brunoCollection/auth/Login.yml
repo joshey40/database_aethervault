@@ -16,6 +16,13 @@ http:
       }
   auth: inherit
 
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        let data = res.getBody();
+        bru.setEnvVar("token",data.authToken);
+
 settings:
   encodeUrl: true
   timeout: 0

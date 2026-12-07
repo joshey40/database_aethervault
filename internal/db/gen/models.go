@@ -11,15 +11,15 @@ import (
 )
 
 type Collectionentry struct {
-	CollectionEntryID string
+	CollectionEntryID uuid.UUID
 	ScryfallID        string
 	IsProxy           int64
 	IsAltered         int64
 	IsSigned          int64
 	Quality           int64
-	UserID            string
+	UserID            uuid.UUID
 	Finish            int64
-	FolderID          string
+	FolderID          uuid.UUID
 	VersionAt         int64
 	IsOwned           int64
 }

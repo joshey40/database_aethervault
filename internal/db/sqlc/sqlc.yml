@@ -21,6 +21,12 @@ sql:
           - column: "folders.parent_folder"
             nullable: true
             go_type: "github.com/google/uuid.NullUUID"
+          - column: "folders.format"
+            nullable: true
+            go_type: "github.com/joshey40/database_aethervault/internal/db.NullString"
+          - column: "folders.bracket"
+            nullable: true
+            go_type: "github.com/joshey40/database_aethervault/internal/db.NullInt64"
           - column: "collectionentries.collection_entry_id"
             go_type: "github.com/google/uuid.UUID"
           - column: "collectionentries.user_id"

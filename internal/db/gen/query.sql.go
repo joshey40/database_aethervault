@@ -7,9 +7,9 @@ package dbqueries
 
 import (
 	"context"
-	"database/sql"
 
 	"github.com/google/uuid"
+	"github.com/joshey40/database_aethervault/internal/db"
 )
 
 const createCollectionEntry = `-- name: CreateCollectionEntry :one
@@ -112,9 +112,9 @@ type CreateFolderParams struct {
 	IsPrivate    int64
 	Color        string
 	IsDeck       int64
-	Format       sql.NullString
+	Format       db.NullString
 	Description  string
-	Bracket      sql.NullInt64
+	Bracket      db.NullInt64
 	UserID       uuid.UUID
 	VersionAt    int64
 }

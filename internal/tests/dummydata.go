@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"go.uber.org/zap"
 
+	"github.com/joshey40/database_aethervault/internal/db"
 	dbqueries "github.com/joshey40/database_aethervault/internal/db/gen"
 )
 
@@ -38,13 +39,13 @@ func (d *DummyData) CreateData() {
 	folderParams1 := dbqueries.CreateFolderParams{
 		FolderID:     folderUUID1,
 		FolderName:   "CoolFolder1",
-		ParentFolder: uuid.NullUUID{UUID: uuid.Nil, Valid: false},
+		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: false},
 		IsPrivate:    0,
 		Color:        "aabbcc",
 		IsDeck:       0,
-		Format:       sql.NullString{},
+		Format:       db.NullString{String: "", Valid: false},
 		Description:  "A very cool Folder",
-		Bracket:      sql.NullInt64{},
+		Bracket:      db.NullInt64{Int64: 0, Valid: false},
 		UserID:       userUUID,
 		VersionAt:    1,
 	}
@@ -57,9 +58,9 @@ func (d *DummyData) CreateData() {
 		IsPrivate:    0,
 		Color:        "aabbcc",
 		IsDeck:       0,
-		Format:       sql.NullString{},
+		Format:       db.NullString{},
 		Description:  "A very cool Folder",
-		Bracket:      sql.NullInt64{},
+		Bracket:      db.NullInt64{},
 		UserID:       userUUID,
 		VersionAt:    3,
 	}
@@ -67,14 +68,14 @@ func (d *DummyData) CreateData() {
 	folderUUID3, _ := uuid.NewV7()
 	folderParams3 := dbqueries.CreateFolderParams{
 		FolderID:     folderUUID3,
-		FolderName:   "CoolFolder3",
+		FolderName:   "Cool Deck",
 		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		IsPrivate:    0,
 		Color:        "aabbcc",
-		IsDeck:       0,
-		Format:       sql.NullString{},
-		Description:  "A very cool Folder",
-		Bracket:      sql.NullInt64{},
+		IsDeck:       1,
+		Format:       db.NullString{String: "Commander", Valid: true},
+		Description:  "A very cool Deck",
+		Bracket:      db.NullInt64{Int64: 3, Valid: true},
 		UserID:       userUUID,
 		VersionAt:    2,
 	}

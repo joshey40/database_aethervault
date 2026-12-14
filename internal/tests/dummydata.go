@@ -41,12 +41,13 @@ type dummyFolder struct {
 	ParentFolder uuid.NullUUID `fake:"-"`
 	IsPrivate    int64         `fake:"{number:0,1}"`
 	Color        string        `fake:"{regex:[abcdef0123456789]{6}}"`
-	IsDeck       int64         `fake:"{number:0,1}"`
 	Format       db.NullString `fake:"-"`
 	Description  string        `fake:"{productdescription}"`
 	Bracket      db.NullInt64  `fake:"-"`
 	UserID       uuid.UUID     `fake:"-"`
 	VersionAt    int64         `fake:"-"`
+	FolderType   db.NullString `fake:"-"`
+	AddedAt      int64         `fake:"{number:1790000000, 1799999999}"`
 }
 
 type dummyCollectionEntry struct {
@@ -61,6 +62,7 @@ type dummyCollectionEntry struct {
 	FolderID          uuid.NullUUID `fake:"-"`
 	VersionAt         int64         `fake:"-"`
 	IsOwned           int64         `fake:"{number:0,1}"`
+	AddedAt           int64         `fake:"{number:1790000000, 1799999999}"`
 }
 
 func (d *DummyData) CreateData() {
@@ -110,12 +112,13 @@ func (d *DummyData) CreateData() {
 		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: false},
 		IsPrivate:    0,
 		Color:        "aabbcc",
-		IsDeck:       0,
 		Format:       db.NullString{String: "", Valid: false},
 		Description:  "A very cool Folder",
 		Bracket:      db.NullInt64{Int64: 0, Valid: false},
 		UserID:       userUUID,
 		VersionAt:    1,
+		FolderType:   db.NullString{Valid: false},
+		AddedAt:      4321,
 	}
 
 	folderUUID2, err := uuid.NewV7()
@@ -129,12 +132,13 @@ func (d *DummyData) CreateData() {
 		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		IsPrivate:    0,
 		Color:        "aabbcc",
-		IsDeck:       0,
 		Format:       db.NullString{},
 		Description:  "A very cool Folder",
 		Bracket:      db.NullInt64{},
 		UserID:       userUUID,
 		VersionAt:    3,
+		FolderType:   db.NullString{Valid: false},
+		AddedAt:      4321,
 	}
 
 	folderUUID3, err := uuid.NewV7()
@@ -148,12 +152,13 @@ func (d *DummyData) CreateData() {
 		ParentFolder: uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		IsPrivate:    0,
 		Color:        "aabbcc",
-		IsDeck:       1,
 		Format:       db.NullString{String: "Commander", Valid: true},
 		Description:  "A very cool Deck",
 		Bracket:      db.NullInt64{Int64: 3, Valid: true},
 		UserID:       userUUID,
 		VersionAt:    2,
+		FolderType:   db.NullString{Valid: false},
+		AddedAt:      4321,
 	}
 
 	ceUUID, err := uuid.NewV7()
@@ -173,6 +178,7 @@ func (d *DummyData) CreateData() {
 		FolderID:          uuid.NullUUID{UUID: folderUUID1, Valid: true},
 		VersionAt:         1,
 		IsOwned:           1,
+		AddedAt:           12345,
 	}
 	_, err = d.Queries.CreateUser(ctx, userParams)
 	if err != nil {
@@ -353,12 +359,16 @@ func createDummyFolderParams(amount int, users []dbqueries.CreateUserParams) (*[
 		} else {
 			folder.ParentFolder = uuid.NullUUID{Valid: false}
 		}
-		if folder.IsDeck == 1 {
+		isDeck := gofakeit.Bool()
+		if isDeck {
 			format := gofakeit.RandomString([]string{"Commander", "Standard", "Modern", "Pioneer", "Legacy"})
+			folderType := gofakeit.RandomString([]string{"Main", "Sideboard", "Considering", "Attractions"})
 			folder.Format = db.NullString{String: format, Valid: true}
+			folder.FolderType = db.NullString{String: folderType, Valid: true}
 			folder.Bracket = db.NullInt64{Int64: int64(gofakeit.IntRange(1, 5)), Valid: true}
 		} else {
 			folder.Format = db.NullString{Valid: false}
+			folder.FolderType = db.NullString{Valid: false}
 			folder.Bracket = db.NullInt64{Valid: false}
 		}
 		collectionVersion := 1

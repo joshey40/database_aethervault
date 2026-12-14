@@ -11,6 +11,7 @@ CREATE TABLE CollectionEntries (
 	folder_id TEXT,
 	version_at INTEGER NOT NULL,
 	is_owned INTEGER NOT NULL,
+	added_at INTEGER NOT NULL,
 	PRIMARY KEY (collection_entry_id),
 	FOREIGN KEY (user_id) REFERENCES Users(user_id),
 	FOREIGN KEY (folder_id) REFERENCES Folders(folder_id)
@@ -21,12 +22,13 @@ CREATE TABLE Folders (
 	parent_folder TEXT,
 	is_private INTEGER NOT NULL,
 	color TEXT NOT NULL,
-	is_deck INTEGER NOT NULL,
 	format TEXT,
 	description TEXT NOT NULL,
 	bracket INTEGER,
 	user_id TEXT NOT NULL,
 	version_at INTEGER NOT NULL,
+	folder_type TEXT,
+	added_at INTEGER NOT NULL,
 	PRIMARY KEY (folder_id),
 	FOREIGN KEY (parent_folder) REFERENCES Folders(folder_id),
 	FOREIGN KEY (user_id) REFERENCES Users(user_id)

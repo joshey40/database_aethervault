@@ -21,6 +21,7 @@ type Collectionentry struct {
 	FolderID          uuid.NullUUID
 	VersionAt         int64
 	IsOwned           int64
+	AddedAt           int64
 }
 
 type Device struct {
@@ -36,12 +37,13 @@ type Folder struct {
 	ParentFolder uuid.NullUUID
 	IsPrivate    int64
 	Color        string
-	IsDeck       int64
 	Format       db.NullString
 	Description  string
 	Bracket      db.NullInt64
 	UserID       uuid.UUID
 	VersionAt    int64
+	FolderType   db.NullString
+	AddedAt      int64
 }
 
 type User struct {

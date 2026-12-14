@@ -66,9 +66,9 @@ ORDER BY folder_id;
 
 -- name: CreateFolder :one
 INSERT INTO Folders (
-  folder_id, folder_name, parent_folder, is_private, color, is_deck, format, description, bracket, user_id, version_at
+  folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at
 ) VALUES (
-  sqlc.arg(folder_id), sqlc.arg(folder_name), sqlc.arg(parent_folder), sqlc.arg(is_private), sqlc.arg(color), sqlc.arg(is_deck), sqlc.arg(format), sqlc.arg(description), sqlc.arg(bracket), sqlc.arg(user_id), sqlc.arg(version_at)
+  sqlc.arg(folder_id), sqlc.arg(folder_name), sqlc.arg(parent_folder), sqlc.arg(is_private), sqlc.arg(color), sqlc.arg(format), sqlc.arg(description), sqlc.arg(bracket), sqlc.arg(user_id), sqlc.arg(version_at), sqlc.arg(folder_type), sqlc.arg(added_at)
 ) RETURNING *;
 
 -- name: GetAllFoldersFromUser :many
@@ -92,9 +92,9 @@ ORDER BY collection_entry_id;
 
 -- name: CreateCollectionEntry :one
 INSERT INTO CollectionEntries (
-  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned
+  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at
 ) VALUES (
-  sqlc.arg(collection_entry_id), sqlc.arg(scryfall_id), sqlc.arg(is_proxy), sqlc.arg(is_altered), sqlc.arg(is_signed), sqlc.arg(quality), sqlc.arg(user_id), sqlc.arg(finish), sqlc.arg(folder_id), sqlc.arg(version_at), sqlc.arg(is_owned)
+  sqlc.arg(collection_entry_id), sqlc.arg(scryfall_id), sqlc.arg(is_proxy), sqlc.arg(is_altered), sqlc.arg(is_signed), sqlc.arg(quality), sqlc.arg(user_id), sqlc.arg(finish), sqlc.arg(folder_id), sqlc.arg(version_at), sqlc.arg(is_owned), sqlc.arg(added_at)
 ) RETURNING *;
 
 -- name: GetAllCollectionEntriesFromUser :many

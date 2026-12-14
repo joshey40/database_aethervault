@@ -2,6 +2,7 @@ package services
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	"github.com/alexedwards/argon2id"
@@ -29,6 +30,17 @@ func NewUserService(queries *dbqueries.Queries, tokenAuth *jwtauth.JWTAuth) *Use
 }
 
 func (s *UserService) CreateUser(ctx context.Context, username string, passwd string, role int64, deviceName string) (string, error) {
+
+	// check if username is legal
+	if strings.Contains(username, " ") || len(username) == 0 {
+		return "", ErrIllegalUserName
+	}
+
+	// check if password is legal
+	if strings.Contains(passwd, " ") || len(passwd) < 8 {
+		return "", ErrIllegalPasswd
+	}
+
 	// check if user already exists
 	_, err := s.Queries.GetUserByName(ctx, username)
 	if err == nil {

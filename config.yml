@@ -1,6 +1,12 @@
 develop: true
-in-memory: true
-dummyData: true
+devOptions:
+  in-memory: true
+  dummyData: true
+  numUsers: 5
+  numDevices: 4
+  numFolders: 50
+  numCEs: 100000
+  defaultPasswd: "test"
 dbpath: /data/avdatabase.db
 jwtpath: /data/secret
 api:

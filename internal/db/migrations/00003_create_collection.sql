@@ -8,7 +8,7 @@ CREATE TABLE CollectionEntries (
 	quality INTEGER NOT NULL,
 	user_id TEXT NOT NULL,
 	finish INTEGER NOT NULL,
-	folder_id TEXT NOT NULL,
+	folder_id TEXT,
 	version_at INTEGER NOT NULL,
 	is_owned INTEGER NOT NULL,
 	PRIMARY KEY (collection_entry_id),

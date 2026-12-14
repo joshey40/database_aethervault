@@ -55,7 +55,7 @@ func main() {
 	if config.Develop {
 		// settings for developing
 		zap.L().Debug("Using develop settings for db and jwt")
-		if config.InMemory {
+		if config.DevOptions.InMemory {
 			dbpath = ":memory:"
 		} else {
 			dbpath = "./devdb/testdb.db"
@@ -140,9 +140,8 @@ func main() {
 		}
 	}()
 
-	if config.Develop && config.DummyData {
-		zap.L().Debug("Creating dummy data")
-		dummyData := tests.DummyData{DB: db, Queries: queries}
+	if config.Develop && config.DevOptions.DummyData {
+		dummyData := tests.DummyData{DB: db, Queries: queries, Config: config}
 		dummyData.CreateData()
 	}
 

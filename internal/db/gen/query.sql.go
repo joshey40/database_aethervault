@@ -29,7 +29,7 @@ type CreateCollectionEntryParams struct {
 	Quality           int64
 	UserID            uuid.UUID
 	Finish            int64
-	FolderID          uuid.UUID
+	FolderID          uuid.NullUUID
 	VersionAt         int64
 	IsOwned           int64
 }

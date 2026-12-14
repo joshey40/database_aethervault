@@ -32,4 +32,5 @@ sql:
           - column: "collectionentries.user_id"
             go_type: "github.com/google/uuid.UUID"
           - column: "collectionentries.folder_id"
-            go_type: "github.com/google/uuid.UUID"
+            go_type: "github.com/google/uuid.NullUUID"
+            nullable: true

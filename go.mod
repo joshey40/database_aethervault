@@ -1,9 +1,10 @@
 module github.com/joshey40/database_aethervault
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/alexedwards/argon2id v1.0.0
+	github.com/brianvoe/gofakeit/v7 v7.18.12
 	github.com/go-chi/chi/v5 v5.3.2
 	github.com/go-chi/jwtauth/v5 v5.4.0
 	github.com/go-chi/render v1.0.3

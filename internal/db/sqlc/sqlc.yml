@@ -8,32 +8,15 @@ sql:
         package: "dbqueries"
         out: "../gen"
         overrides:
-          - column: "users.user_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "devices.user_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "devices.device_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "folders.folder_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "folders.user_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "folders.parent_folder"
-            nullable: true
-            go_type: "github.com/google/uuid.NullUUID"
           - column: "folders.format"
             nullable: true
             go_type: "github.com/joshey40/database_aethervault/internal/db.NullString"
           - column: "folders.bracket"
             nullable: true
             go_type: "github.com/joshey40/database_aethervault/internal/db.NullInt64"
-          - column: "folders.folder_type"
+          - column: "folders.parent_folder"
             nullable: true
             go_type: "github.com/joshey40/database_aethervault/internal/db.NullString"
-          - column: "collectionentries.collection_entry_id"
-            go_type: "github.com/google/uuid.UUID"
-          - column: "collectionentries.user_id"
-            go_type: "github.com/google/uuid.UUID"
           - column: "collectionentries.folder_id"
-            go_type: "github.com/google/uuid.NullUUID"
             nullable: true
+            go_type: "github.com/joshey40/database_aethervault/internal/db.NullString"

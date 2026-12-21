@@ -3,4 +3,4 @@ variables:
   - name: localhost
     value: localhost:3333
   - name: token
-    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkZXZpY2VfaWQiOiIwMWEyNzMyMS1hOGQ0LTdjYmItOTFlZi1mODNlNDEzYjFlM2UiLCJ1c2VyX2lkIjoiMDFhMjczMjAtZWJkYi03ZWFhLWI1MDgtM2U2NmVmN2YzOTQwIn0.DIKCUn9KO9PPjjTKvu1qpVw5iRmmu5OTBjfC2qHD200
+    value: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJkZXZpY2VfaWQiOjYsInVzZXJfaWQiOjF9.XT9HYjH_xLUNEi89kcvUH4TN3hqpGAViD6R9JgzmO7Q

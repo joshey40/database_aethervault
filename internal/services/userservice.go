@@ -7,14 +7,13 @@ import (
 
 	"github.com/alexedwards/argon2id"
 	"github.com/go-chi/jwtauth/v5"
-	"github.com/google/uuid"
 	dbqueries "github.com/joshey40/database_aethervault/internal/db/gen"
 	"github.com/lestrrat-go/jwx/v3/jwt"
 	"go.uber.org/zap"
 )
 
 type Authservice interface {
-	CheckJWT(ctx context.Context) (string, string, error)
+	CheckJWT(ctx context.Context) (int64, int64, error)
 }
 
 type UserService struct {
@@ -54,16 +53,8 @@ func (s *UserService) CreateUser(ctx context.Context, username string, passwd st
 		return "", ErrInternal
 	}
 
-	// create user uuid
-	userUUID, err := uuid.NewV7()
-	if err != nil {
-		zap.L().Error("could not generate UUID", zap.Error(err))
-		return "", ErrInternal
-	}
-
 	// create user
 	userParams := dbqueries.CreateUserParams{
-		UserID:            userUUID,
 		Username:          username,
 		Pwhash:            hash,
 		Role:              role,
@@ -75,16 +66,8 @@ func (s *UserService) CreateUser(ctx context.Context, username string, passwd st
 		return "", ErrInternal
 	}
 
-	// create device uuid
-	deviceUUID, err := uuid.NewV7()
-	if err != nil {
-		zap.L().Error("could not generate UUID", zap.Error(err))
-		return "", ErrInternal
-	}
-
 	// create device
 	deviceParams := dbqueries.CreateDeviceParams{
-		DeviceID:   deviceUUID,
 		UserID:     user.UserID,
 		LastSeen:   time.Now().UnixMilli(),
 		DeviceName: deviceName,
@@ -120,16 +103,8 @@ func (s *UserService) LoginUser(ctx context.Context, username string, passwd str
 		return "", ErrInternal
 	}
 
-	// create device uuid
-	deviceUUID, err := uuid.NewV7()
-	if err != nil {
-		zap.L().Error("could not generate UUID", zap.Error(err))
-		return "", ErrInternal
-	}
-
 	// create device
 	deviceParams := dbqueries.CreateDeviceParams{
-		DeviceID:   deviceUUID,
 		UserID:     user.UserID,
 		LastSeen:   time.Now().UnixMilli(),
 		DeviceName: deviceName,
@@ -152,10 +127,8 @@ func (s *UserService) LogoutUser(ctx context.Context) error {
 		zap.L().Error("could not logout user")
 		return err
 	}
-	deviceUUID := &uuid.UUID{}
-	deviceUUID.Scan(deviceID)
 
-	err = s.Queries.DeleteDevice(ctx, *deviceUUID)
+	err = s.Queries.DeleteDevice(ctx, deviceID)
 	if err != nil {
 		zap.L().Error("could not delete existing device", zap.Error(err))
 		return ErrInternal
@@ -163,57 +136,51 @@ func (s *UserService) LogoutUser(ctx context.Context) error {
 	return nil
 }
 
-func (s *UserService) CheckJWT(ctx context.Context) (string, string, error) {
+func (s *UserService) CheckJWT(ctx context.Context) (int64, int64, error) {
 	_, userID, deviceID, err := extractFromJWT(ctx)
 	if err != nil {
-		return "", "", err
-	}
-	deviceUUID := &uuid.UUID{}
-	err = deviceUUID.Scan(deviceID)
-	if err != nil {
-		zap.L().Error("could not convert deviceID of type string to pgtype.UUID", zap.Error(err))
-		return "", "", ErrInternal
-	}
-	userUUID := &uuid.UUID{}
-	err = userUUID.Scan(userID)
-	if err != nil {
-		zap.L().Error("could not convert userID of type string to pgtype.UUID", zap.Error(err))
-		return "", "", ErrInternal
+		return 0, 00, err
 	}
 
 	query := dbqueries.GetDeviceByIDAndUserIDParams{
-		DeviceID: *deviceUUID,
-		UserID:   *userUUID,
+		DeviceID: deviceID,
+		UserID:   userID,
 	}
 
 	device, err := s.Queries.GetDeviceByIDAndUserID(ctx, query)
 	if err != nil {
-		zap.L().Warn("Device with this deviceID for user with this userID not found", zap.String("DeviceID", deviceID), zap.String("UserID", userID))
-		return "", "", ErrDeviceNotFound
+		zap.L().Warn("Device with this deviceID for user with this userID not found", zap.Int64("DeviceID", deviceID), zap.Int64("UserID", userID))
+		return 0, 0, ErrDeviceNotFound
 	}
-	if device.UserID != *userUUID {
-		zap.L().Error("userID of jwt did not match userID of the provided device", zap.String("userID-jwt", userID), zap.String("userID-device", device.UserID.String()))
-		return "", "", ErrInternal
+	if device.UserID != userID {
+		zap.L().Error("userID of jwt did not match userID of the provided device", zap.Int64("userID-jwt", userID), zap.Int64("userID-device", device.UserID))
+		return 0, 0, ErrInternal
 	}
 
 	return userID, deviceID, nil
 }
 
-func extractFromJWT(ctx context.Context) (jwt.Token, string, string, error) {
+func extractFromJWT(ctx context.Context) (jwt.Token, int64, int64, error) {
 	token, claims, err := jwtauth.FromContext(ctx)
 	if err != nil {
 		zap.L().Warn("JWT not valid or other error from verifier middleware", zap.Error(err))
-		return nil, "", "", err
+		return nil, 0, 0, err
 	}
-	userID, ok := claims["user_id"].(string)
+	userfID, ok := claims["user_id"].(float64)
 	if !ok {
-		zap.L().Error("claims did not contain user_id or user_id was no string")
-		return nil, "", "", ErrInternal
+		zap.L().Error("claims did not contain user_id or has wrong type")
+		return nil, 0, 0, ErrInternal
 	}
-	deviceID, ok := claims["device_id"].(string)
+	userID := int64(userfID)
 	if !ok {
-		zap.L().Error("claims did not contain device_id or device_id was no string")
-		return nil, "", "", ErrInternal
+		zap.L().Error("could not convert userID to int64")
+		return nil, 0, 0, ErrInternal
 	}
+	devicefID, ok := claims["device_id"].(float64)
+	if !ok {
+		zap.L().Error("claims did not contain device_id or has wrong type")
+		return nil, 0, 0, ErrInternal
+	}
+	deviceID := int64(devicefID)
 	return token, userID, deviceID, nil
 }

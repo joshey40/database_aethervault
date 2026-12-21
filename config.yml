@@ -5,7 +5,7 @@ devOptions:
   numUsers: 5
   numDevices: 4
   numFolders: 50
-  numCEs: 100000
+  numCEs: 10000
   defaultPasswd: "test"
 dbpath: /data/avdatabase.db
 jwtpath: /data/secret

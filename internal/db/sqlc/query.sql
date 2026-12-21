@@ -6,9 +6,9 @@ ORDER BY user_id;
 
 -- name: CreateUser :one
 INSERT INTO Users (
-  user_id, username, pwhash, role, collection_version
+  username, pwhash, role, collection_version
 ) VALUES (
-  sqlc.arg(user_id), sqlc.arg(username), sqlc.arg(pwhash), sqlc.arg(role), sqlc.arg(collection_version)
+  sqlc.arg(username), sqlc.arg(pwhash), sqlc.arg(role), sqlc.arg(collection_version)
 ) RETURNING *;
 
 -- name: GetUserByName :one
@@ -28,6 +28,15 @@ UPDATE Users
   set pwhash = sqlc.arg(pwhash)
 WHERE user_id = sqlc.arg(user_id);
 
+-- name: GetUserCollVer :one
+SELECT collection_version FROM Users
+WHERE user_id = sqlc.arg(user_id) LIMIT 1;
+
+-- name: UpdateUserCollVer :exec
+UPDATE Users
+  set collection_version = sqlc.arg(collection_version)
+WHERE user_id = sqlc.arg(user_id);
+
 ------------- Device -------------
 
 -- name: ListDevices :many
@@ -36,9 +45,9 @@ ORDER BY device_id;
 
 -- name: CreateDevice :one
 INSERT INTO Devices (
-  device_id, user_id, last_seen, device_name
+  user_id, last_seen, device_name
 ) VALUES (
-  sqlc.arg(device_id), sqlc.arg(user_id), sqlc.arg(last_seen), sqlc.arg(device_name)
+  sqlc.arg(user_id), sqlc.arg(last_seen), sqlc.arg(device_name)
 ) RETURNING *;
 
 -- name: GetAllDevicesFromUser :many
@@ -66,9 +75,9 @@ ORDER BY folder_id;
 
 -- name: CreateFolder :one
 INSERT INTO Folders (
-  folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at
+  folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id
 ) VALUES (
-  sqlc.arg(folder_id), sqlc.arg(folder_name), sqlc.arg(parent_folder), sqlc.arg(is_private), sqlc.arg(color), sqlc.arg(format), sqlc.arg(description), sqlc.arg(bracket), sqlc.arg(user_id), sqlc.arg(version_at), sqlc.arg(folder_type), sqlc.arg(added_at)
+  sqlc.arg(folder_name), sqlc.arg(parent_folder), sqlc.arg(is_private), sqlc.arg(color), sqlc.arg(format), sqlc.arg(description), sqlc.arg(bracket), sqlc.arg(user_id), sqlc.arg(version_at), sqlc.arg(folder_type), sqlc.arg(added_at), sqlc.arg(reference_id)
 ) RETURNING *;
 
 -- name: GetAllFoldersFromUser :many
@@ -81,7 +90,7 @@ SELECT * FROM Folders
 WHERE folder_id = sqlc.arg(folder_id);
 
 -- name: GetAllFoldersFromUserWithVer :many
-SELECT * FROM Folders
+SELECT folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id FROM Folders
 WHERE user_id = sqlc.arg(user_id) AND version_at > sqlc.arg(user_version);
 
 ------------- CollectionEntry -------------
@@ -92,9 +101,9 @@ ORDER BY collection_entry_id;
 
 -- name: CreateCollectionEntry :one
 INSERT INTO CollectionEntries (
-  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at
+  scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id
 ) VALUES (
-  sqlc.arg(collection_entry_id), sqlc.arg(scryfall_id), sqlc.arg(is_proxy), sqlc.arg(is_altered), sqlc.arg(is_signed), sqlc.arg(quality), sqlc.arg(user_id), sqlc.arg(finish), sqlc.arg(folder_id), sqlc.arg(version_at), sqlc.arg(is_owned), sqlc.arg(added_at)
+  sqlc.arg(scryfall_id), sqlc.arg(is_proxy), sqlc.arg(is_altered), sqlc.arg(is_signed), sqlc.arg(quality), sqlc.arg(user_id), sqlc.arg(finish), sqlc.arg(folder_id), sqlc.arg(version_at), sqlc.arg(is_owned), sqlc.arg(added_at), sqlc.arg(reference_id)
 ) RETURNING *;
 
 -- name: GetAllCollectionEntriesFromUser :many
@@ -107,5 +116,5 @@ SELECT * FROM  CollectionEntries
 WHERE collection_entry_id = sqlc.arg(collection_entry_id);
 
 -- name: GetAllCollectionEntriesFromUserWithVer :many
-SELECT * FROM CollectionEntries
+SELECT scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id FROM CollectionEntries
 WHERE user_id = sqlc.arg(user_id) AND version_at > sqlc.arg(user_version);

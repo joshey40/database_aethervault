@@ -8,36 +8,34 @@ package dbqueries
 import (
 	"context"
 
-	"github.com/google/uuid"
 	"github.com/joshey40/database_aethervault/internal/db"
 )
 
 const createCollectionEntry = `-- name: CreateCollectionEntry :one
 INSERT INTO CollectionEntries (
-  collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at
+  scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id
 ) VALUES (
   ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
-) RETURNING collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at
+) RETURNING collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id
 `
 
 type CreateCollectionEntryParams struct {
-	CollectionEntryID uuid.UUID
-	ScryfallID        string
-	IsProxy           int64
-	IsAltered         int64
-	IsSigned          int64
-	Quality           int64
-	UserID            uuid.UUID
-	Finish            int64
-	FolderID          uuid.NullUUID
-	VersionAt         int64
-	IsOwned           int64
-	AddedAt           int64
+	ScryfallID  string
+	IsProxy     int64
+	IsAltered   int64
+	IsSigned    int64
+	Quality     int64
+	UserID      int64
+	Finish      int64
+	FolderID    db.NullString
+	VersionAt   int64
+	IsOwned     int64
+	AddedAt     int64
+	ReferenceID string
 }
 
 func (q *Queries) CreateCollectionEntry(ctx context.Context, arg CreateCollectionEntryParams) (Collectionentry, error) {
 	row := q.db.QueryRowContext(ctx, createCollectionEntry,
-		arg.CollectionEntryID,
 		arg.ScryfallID,
 		arg.IsProxy,
 		arg.IsAltered,
@@ -49,6 +47,7 @@ func (q *Queries) CreateCollectionEntry(ctx context.Context, arg CreateCollectio
 		arg.VersionAt,
 		arg.IsOwned,
 		arg.AddedAt,
+		arg.ReferenceID,
 	)
 	var i Collectionentry
 	err := row.Scan(
@@ -64,32 +63,27 @@ func (q *Queries) CreateCollectionEntry(ctx context.Context, arg CreateCollectio
 		&i.VersionAt,
 		&i.IsOwned,
 		&i.AddedAt,
+		&i.ReferenceID,
 	)
 	return i, err
 }
 
 const createDevice = `-- name: CreateDevice :one
 INSERT INTO Devices (
-  device_id, user_id, last_seen, device_name
+  user_id, last_seen, device_name
 ) VALUES (
-  ?1, ?2, ?3, ?4
+  ?1, ?2, ?3
 ) RETURNING device_id, user_id, last_seen, device_name
 `
 
 type CreateDeviceParams struct {
-	DeviceID   uuid.UUID
-	UserID     uuid.UUID
+	UserID     int64
 	LastSeen   int64
 	DeviceName string
 }
 
 func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Device, error) {
-	row := q.db.QueryRowContext(ctx, createDevice,
-		arg.DeviceID,
-		arg.UserID,
-		arg.LastSeen,
-		arg.DeviceName,
-	)
+	row := q.db.QueryRowContext(ctx, createDevice, arg.UserID, arg.LastSeen, arg.DeviceName)
 	var i Device
 	err := row.Scan(
 		&i.DeviceID,
@@ -102,30 +96,29 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 
 const createFolder = `-- name: CreateFolder :one
 INSERT INTO Folders (
-  folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at
+  folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id
 ) VALUES (
   ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12
-) RETURNING folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at
+) RETURNING folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id
 `
 
 type CreateFolderParams struct {
-	FolderID     uuid.UUID
 	FolderName   string
-	ParentFolder uuid.NullUUID
+	ParentFolder db.NullString
 	IsPrivate    int64
 	Color        string
 	Format       db.NullString
 	Description  string
 	Bracket      db.NullInt64
-	UserID       uuid.UUID
+	UserID       int64
 	VersionAt    int64
-	FolderType   db.NullString
+	FolderType   string
 	AddedAt      int64
+	ReferenceID  string
 }
 
 func (q *Queries) CreateFolder(ctx context.Context, arg CreateFolderParams) (Folder, error) {
 	row := q.db.QueryRowContext(ctx, createFolder,
-		arg.FolderID,
 		arg.FolderName,
 		arg.ParentFolder,
 		arg.IsPrivate,
@@ -137,6 +130,7 @@ func (q *Queries) CreateFolder(ctx context.Context, arg CreateFolderParams) (Fol
 		arg.VersionAt,
 		arg.FolderType,
 		arg.AddedAt,
+		arg.ReferenceID,
 	)
 	var i Folder
 	err := row.Scan(
@@ -152,20 +146,20 @@ func (q *Queries) CreateFolder(ctx context.Context, arg CreateFolderParams) (Fol
 		&i.VersionAt,
 		&i.FolderType,
 		&i.AddedAt,
+		&i.ReferenceID,
 	)
 	return i, err
 }
 
 const createUser = `-- name: CreateUser :one
 INSERT INTO Users (
-  user_id, username, pwhash, role, collection_version
+  username, pwhash, role, collection_version
 ) VALUES (
-  ?1, ?2, ?3, ?4, ?5
+  ?1, ?2, ?3, ?4
 ) RETURNING user_id, username, pwhash, role, collection_version
 `
 
 type CreateUserParams struct {
-	UserID            uuid.UUID
 	Username          string
 	Pwhash            string
 	Role              int64
@@ -174,7 +168,6 @@ type CreateUserParams struct {
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
 	row := q.db.QueryRowContext(ctx, createUser,
-		arg.UserID,
 		arg.Username,
 		arg.Pwhash,
 		arg.Role,
@@ -196,7 +189,7 @@ DELETE FROM Devices
 WHERE device_id = ?1
 `
 
-func (q *Queries) DeleteDevice(ctx context.Context, deviceID uuid.UUID) error {
+func (q *Queries) DeleteDevice(ctx context.Context, deviceID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteDevice, deviceID)
 	return err
 }
@@ -206,18 +199,18 @@ DELETE FROM Users
 WHERE user_id = ?1
 `
 
-func (q *Queries) DeleteUser(ctx context.Context, userID uuid.UUID) error {
+func (q *Queries) DeleteUser(ctx context.Context, userID int64) error {
 	_, err := q.db.ExecContext(ctx, deleteUser, userID)
 	return err
 }
 
 const getAllCollectionEntriesFromUser = `-- name: GetAllCollectionEntriesFromUser :many
-SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at FROM CollectionEntries
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id FROM CollectionEntries
 WHERE user_id = ?1
 ORDER BY collection_entry_id
 `
 
-func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID uuid.UUID) ([]Collectionentry, error) {
+func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID int64) ([]Collectionentry, error) {
 	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUser, userID)
 	if err != nil {
 		return nil, err
@@ -239,6 +232,7 @@ func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID uu
 			&i.VersionAt,
 			&i.IsOwned,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -254,26 +248,40 @@ func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID uu
 }
 
 const getAllCollectionEntriesFromUserWithVer = `-- name: GetAllCollectionEntriesFromUserWithVer :many
-SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at FROM CollectionEntries
+SELECT scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id FROM CollectionEntries
 WHERE user_id = ?1 AND version_at > ?2
 `
 
 type GetAllCollectionEntriesFromUserWithVerParams struct {
-	UserID      uuid.UUID
+	UserID      int64
 	UserVersion int64
 }
 
-func (q *Queries) GetAllCollectionEntriesFromUserWithVer(ctx context.Context, arg GetAllCollectionEntriesFromUserWithVerParams) ([]Collectionentry, error) {
+type GetAllCollectionEntriesFromUserWithVerRow struct {
+	ScryfallID  string
+	IsProxy     int64
+	IsAltered   int64
+	IsSigned    int64
+	Quality     int64
+	UserID      int64
+	Finish      int64
+	FolderID    db.NullString
+	VersionAt   int64
+	IsOwned     int64
+	AddedAt     int64
+	ReferenceID string
+}
+
+func (q *Queries) GetAllCollectionEntriesFromUserWithVer(ctx context.Context, arg GetAllCollectionEntriesFromUserWithVerParams) ([]GetAllCollectionEntriesFromUserWithVerRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUserWithVer, arg.UserID, arg.UserVersion)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Collectionentry
+	var items []GetAllCollectionEntriesFromUserWithVerRow
 	for rows.Next() {
-		var i Collectionentry
+		var i GetAllCollectionEntriesFromUserWithVerRow
 		if err := rows.Scan(
-			&i.CollectionEntryID,
 			&i.ScryfallID,
 			&i.IsProxy,
 			&i.IsAltered,
@@ -285,6 +293,7 @@ func (q *Queries) GetAllCollectionEntriesFromUserWithVer(ctx context.Context, ar
 			&i.VersionAt,
 			&i.IsOwned,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -305,7 +314,7 @@ WHERE user_id = ?1
 ORDER BY device_id
 `
 
-func (q *Queries) GetAllDevicesFromUser(ctx context.Context, userID uuid.UUID) ([]Device, error) {
+func (q *Queries) GetAllDevicesFromUser(ctx context.Context, userID int64) ([]Device, error) {
 	rows, err := q.db.QueryContext(ctx, getAllDevicesFromUser, userID)
 	if err != nil {
 		return nil, err
@@ -334,12 +343,12 @@ func (q *Queries) GetAllDevicesFromUser(ctx context.Context, userID uuid.UUID) (
 }
 
 const getAllFoldersFromUser = `-- name: GetAllFoldersFromUser :many
-SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at FROM Folders
+SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id FROM Folders
 WHERE user_id = ?1
 ORDER BY folder_id
 `
 
-func (q *Queries) GetAllFoldersFromUser(ctx context.Context, userID uuid.UUID) ([]Folder, error) {
+func (q *Queries) GetAllFoldersFromUser(ctx context.Context, userID int64) ([]Folder, error) {
 	rows, err := q.db.QueryContext(ctx, getAllFoldersFromUser, userID)
 	if err != nil {
 		return nil, err
@@ -361,6 +370,7 @@ func (q *Queries) GetAllFoldersFromUser(ctx context.Context, userID uuid.UUID) (
 			&i.VersionAt,
 			&i.FolderType,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -376,26 +386,40 @@ func (q *Queries) GetAllFoldersFromUser(ctx context.Context, userID uuid.UUID) (
 }
 
 const getAllFoldersFromUserWithVer = `-- name: GetAllFoldersFromUserWithVer :many
-SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at FROM Folders
+SELECT folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id FROM Folders
 WHERE user_id = ?1 AND version_at > ?2
 `
 
 type GetAllFoldersFromUserWithVerParams struct {
-	UserID      uuid.UUID
+	UserID      int64
 	UserVersion int64
 }
 
-func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFoldersFromUserWithVerParams) ([]Folder, error) {
+type GetAllFoldersFromUserWithVerRow struct {
+	FolderName   string
+	ParentFolder db.NullString
+	IsPrivate    int64
+	Color        string
+	Format       db.NullString
+	Description  string
+	Bracket      db.NullInt64
+	UserID       int64
+	VersionAt    int64
+	FolderType   string
+	AddedAt      int64
+	ReferenceID  string
+}
+
+func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFoldersFromUserWithVerParams) ([]GetAllFoldersFromUserWithVerRow, error) {
 	rows, err := q.db.QueryContext(ctx, getAllFoldersFromUserWithVer, arg.UserID, arg.UserVersion)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Folder
+	var items []GetAllFoldersFromUserWithVerRow
 	for rows.Next() {
-		var i Folder
+		var i GetAllFoldersFromUserWithVerRow
 		if err := rows.Scan(
-			&i.FolderID,
 			&i.FolderName,
 			&i.ParentFolder,
 			&i.IsPrivate,
@@ -407,6 +431,7 @@ func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFo
 			&i.VersionAt,
 			&i.FolderType,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -422,11 +447,11 @@ func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFo
 }
 
 const getCollectionEntryByID = `-- name: GetCollectionEntryByID :one
-SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at FROM  CollectionEntries
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id FROM  CollectionEntries
 WHERE collection_entry_id = ?1
 `
 
-func (q *Queries) GetCollectionEntryByID(ctx context.Context, collectionEntryID uuid.UUID) (Collectionentry, error) {
+func (q *Queries) GetCollectionEntryByID(ctx context.Context, collectionEntryID int64) (Collectionentry, error) {
 	row := q.db.QueryRowContext(ctx, getCollectionEntryByID, collectionEntryID)
 	var i Collectionentry
 	err := row.Scan(
@@ -442,6 +467,7 @@ func (q *Queries) GetCollectionEntryByID(ctx context.Context, collectionEntryID 
 		&i.VersionAt,
 		&i.IsOwned,
 		&i.AddedAt,
+		&i.ReferenceID,
 	)
 	return i, err
 }
@@ -451,7 +477,7 @@ SELECT device_id, user_id, last_seen, device_name FROM Devices
 WHERE device_id = ?1 LIMIT 1
 `
 
-func (q *Queries) GetDeviceByID(ctx context.Context, deviceID uuid.UUID) (Device, error) {
+func (q *Queries) GetDeviceByID(ctx context.Context, deviceID int64) (Device, error) {
 	row := q.db.QueryRowContext(ctx, getDeviceByID, deviceID)
 	var i Device
 	err := row.Scan(
@@ -469,8 +495,8 @@ WHERE device_id = ?1 AND user_id = ?2 LIMIT 1
 `
 
 type GetDeviceByIDAndUserIDParams struct {
-	DeviceID uuid.UUID
-	UserID   uuid.UUID
+	DeviceID int64
+	UserID   int64
 }
 
 func (q *Queries) GetDeviceByIDAndUserID(ctx context.Context, arg GetDeviceByIDAndUserIDParams) (Device, error) {
@@ -486,11 +512,11 @@ func (q *Queries) GetDeviceByIDAndUserID(ctx context.Context, arg GetDeviceByIDA
 }
 
 const getFolderByID = `-- name: GetFolderByID :one
-SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at FROM Folders
+SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id FROM Folders
 WHERE folder_id = ?1
 `
 
-func (q *Queries) GetFolderByID(ctx context.Context, folderID uuid.UUID) (Folder, error) {
+func (q *Queries) GetFolderByID(ctx context.Context, folderID int64) (Folder, error) {
 	row := q.db.QueryRowContext(ctx, getFolderByID, folderID)
 	var i Folder
 	err := row.Scan(
@@ -506,6 +532,7 @@ func (q *Queries) GetFolderByID(ctx context.Context, folderID uuid.UUID) (Folder
 		&i.VersionAt,
 		&i.FolderType,
 		&i.AddedAt,
+		&i.ReferenceID,
 	)
 	return i, err
 }
@@ -515,7 +542,7 @@ SELECT user_id, username, pwhash, role, collection_version FROM Users
 WHERE user_id = ?1 LIMIT 1
 `
 
-func (q *Queries) GetUserByID(ctx context.Context, userID uuid.UUID) (User, error) {
+func (q *Queries) GetUserByID(ctx context.Context, userID int64) (User, error) {
 	row := q.db.QueryRowContext(ctx, getUserByID, userID)
 	var i User
 	err := row.Scan(
@@ -546,9 +573,21 @@ func (q *Queries) GetUserByName(ctx context.Context, username string) (User, err
 	return i, err
 }
 
+const getUserCollVer = `-- name: GetUserCollVer :one
+SELECT collection_version FROM Users
+WHERE user_id = ?1 LIMIT 1
+`
+
+func (q *Queries) GetUserCollVer(ctx context.Context, userID int64) (int64, error) {
+	row := q.db.QueryRowContext(ctx, getUserCollVer, userID)
+	var collection_version int64
+	err := row.Scan(&collection_version)
+	return collection_version, err
+}
+
 const listCollectionEntries = `-- name: ListCollectionEntries :many
 
-SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at FROM CollectionEntries
+SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id FROM CollectionEntries
 ORDER BY collection_entry_id
 `
 
@@ -575,6 +614,7 @@ func (q *Queries) ListCollectionEntries(ctx context.Context) ([]Collectionentry,
 			&i.VersionAt,
 			&i.IsOwned,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -626,7 +666,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]Device, error) {
 
 const listFolders = `-- name: ListFolders :many
 
-SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at FROM Folders
+SELECT folder_id, folder_name, parent_folder, is_private, color, format, description, bracket, user_id, version_at, folder_type, added_at, reference_id FROM Folders
 ORDER BY folder_id
 `
 
@@ -653,6 +693,7 @@ func (q *Queries) ListFolders(ctx context.Context) ([]Folder, error) {
 			&i.VersionAt,
 			&i.FolderType,
 			&i.AddedAt,
+			&i.ReferenceID,
 		); err != nil {
 			return nil, err
 		}
@@ -703,6 +744,22 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 	return items, nil
 }
 
+const updateUserCollVer = `-- name: UpdateUserCollVer :exec
+UPDATE Users
+  set collection_version = ?1
+WHERE user_id = ?2
+`
+
+type UpdateUserCollVerParams struct {
+	CollectionVersion int64
+	UserID            int64
+}
+
+func (q *Queries) UpdateUserCollVer(ctx context.Context, arg UpdateUserCollVerParams) error {
+	_, err := q.db.ExecContext(ctx, updateUserCollVer, arg.CollectionVersion, arg.UserID)
+	return err
+}
+
 const updateUserPW = `-- name: UpdateUserPW :exec
 UPDATE Users
   set pwhash = ?1
@@ -711,7 +768,7 @@ WHERE user_id = ?2
 
 type UpdateUserPWParams struct {
 	Pwhash string
-	UserID uuid.UUID
+	UserID int64
 }
 
 func (q *Queries) UpdateUserPW(ctx context.Context, arg UpdateUserPWParams) error {

@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 
-	"github.com/google/uuid"
 	dbqueries "github.com/joshey40/database_aethervault/internal/db/gen"
 	"go.uber.org/zap"
 )
@@ -16,8 +15,8 @@ type SyncService struct {
 
 type SyncObject struct {
 	CurrVersion       int
-	Folders           []dbqueries.Folder
-	CollectionEntries []dbqueries.Collectionentry
+	Folders           []dbqueries.GetAllFoldersFromUserWithVerRow
+	CollectionEntries []dbqueries.GetAllCollectionEntriesFromUserWithVerRow
 }
 
 func NewSyncService(db *sql.DB, queries *dbqueries.Queries) *SyncService {
@@ -27,19 +26,33 @@ func NewSyncService(db *sql.DB, queries *dbqueries.Queries) *SyncService {
 	}
 }
 
-func (s *SyncService) UserPush(ctx context.Context, data SyncObject, userVersion int, userID string) error {
+func (s *SyncService) UserPush(ctx context.Context, data *SyncObject, userVersion int, userID int64) error {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
 		return ErrNegVersion
 	}
 
-	// var folders SyncObject
+	collVersion, err := s.Queries.GetUserCollVer(ctx, userID)
+	if collVersion != int64(userVersion) {
+		zap.L().Warn("User collection has different version than server collection", zap.Int("Server version", int(collVersion)), zap.Int("User version", userVersion))
+		return ErrOutOfSync
+	}
 
-	// err := json.Unmarshal([]byte(data), &folders)
-	// if err != nil {
-	// 	zap.L().Warn("The user push content unmarshalling failed", zap.Error(err))
-	// 	return ErrInvalidPushData
-	// }
+	//check if all data contains the correct user
+	for _, folder := range data.Folders {
+		if folder.UserID != userID {
+			zap.L().Warn("Push data has object with wrong user ID", zap.Int64("userID", userID), zap.Int64("folder.UserID", folder.UserID))
+			return ErrWrongUser
+		}
+	}
+	for _, ce := range data.CollectionEntries {
+		if ce.UserID != userID {
+			zap.L().Warn("Push data has object with wrong user ID", zap.Int64("userID", userID), zap.Int64("ce.UserID", ce.UserID))
+			return ErrWrongUser
+		}
+	}
+
+	// newVersion := collVersion + 1
 
 	tx, err := s.DB.BeginTx(ctx, &sql.TxOptions{Isolation: 0})
 	if err != nil {
@@ -56,23 +69,27 @@ func (s *SyncService) UserPush(ctx context.Context, data SyncObject, userVersion
 			return ErrInvalidPushData
 		}
 	}
+	for _, ce := range data.CollectionEntries {
+		params := dbqueries.CreateCollectionEntryParams(ce)
+		_, err = qtx.CreateCollectionEntry(ctx, params)
+		if err != nil {
+			zap.L().Warn("Collection entry could not be created", zap.Error(err))
+			return ErrInvalidPushData
+		}
+	}
 	tx.Commit()
 
 	return nil
 }
 
-func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID string) (*SyncObject, error) {
+func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID int64) (*SyncObject, error) {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
 		return &SyncObject{}, ErrNegVersion
 	}
-	userUUID, err := uuid.Parse(userID)
-	if err != nil {
-		zap.L().Warn("Converting userID to uuid was not successful", zap.String("userID", userID), zap.Error(err))
-		return &SyncObject{}, ErrInternal
-	}
+
 	folderQueryParams := dbqueries.GetAllFoldersFromUserWithVerParams{
-		UserID:      userUUID,
+		UserID:      userID,
 		UserVersion: int64(userVersion),
 	}
 	folders, err := s.Queries.GetAllFoldersFromUserWithVer(ctx, folderQueryParams)
@@ -81,14 +98,14 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 		return &SyncObject{}, ErrInternal
 	}
 
-	user, err := s.Queries.GetUserByID(ctx, userUUID)
+	user, err := s.Queries.GetUserByID(ctx, userID)
 	if err != nil {
 		zap.L().Error("Retreiving user was not successful", zap.Error(err))
 		return &SyncObject{}, ErrInternal
 	}
 
 	collectionEntryQueryParams := dbqueries.GetAllCollectionEntriesFromUserWithVerParams{
-		UserID:      userUUID,
+		UserID:      userID,
 		UserVersion: int64(userVersion),
 	}
 
@@ -107,14 +124,9 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID stri
 	return &syncObject, nil
 }
 
-func (s *SyncService) CurrVersion(ctx context.Context, userID string) (int, error) {
-	userUUID, err := uuid.Parse(userID)
-	if err != nil {
-		zap.L().Warn("Converting userID to uuid was not successful", zap.String("userID", userID), zap.Error(err))
-		return -1, ErrInternal
-	}
+func (s *SyncService) CurrVersion(ctx context.Context, userID int64) (int, error) {
 
-	user, err := s.Queries.GetUserByID(ctx, userUUID)
+	user, err := s.Queries.GetUserByID(ctx, userID)
 	if err != nil {
 		zap.L().Error("Retreiving user was not successful", zap.Error(err))
 		return -1, ErrInternal

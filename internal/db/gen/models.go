@@ -5,49 +5,50 @@
 package dbqueries
 
 import (
-	"github.com/google/uuid"
 	"github.com/joshey40/database_aethervault/internal/db"
 )
 
 type Collectionentry struct {
-	CollectionEntryID uuid.UUID
+	CollectionEntryID int64
 	ScryfallID        string
 	IsProxy           int64
 	IsAltered         int64
 	IsSigned          int64
 	Quality           int64
-	UserID            uuid.UUID
+	UserID            int64
 	Finish            int64
-	FolderID          uuid.NullUUID
+	FolderID          db.NullString
 	VersionAt         int64
 	IsOwned           int64
 	AddedAt           int64
+	ReferenceID       string
 }
 
 type Device struct {
-	DeviceID   uuid.UUID
-	UserID     uuid.UUID
+	DeviceID   int64
+	UserID     int64
 	LastSeen   int64
 	DeviceName string
 }
 
 type Folder struct {
-	FolderID     uuid.UUID
+	FolderID     int64
 	FolderName   string
-	ParentFolder uuid.NullUUID
+	ParentFolder db.NullString
 	IsPrivate    int64
 	Color        string
 	Format       db.NullString
 	Description  string
 	Bracket      db.NullInt64
-	UserID       uuid.UUID
+	UserID       int64
 	VersionAt    int64
-	FolderType   db.NullString
+	FolderType   string
 	AddedAt      int64
+	ReferenceID  string
 }
 
 type User struct {
-	UserID            uuid.UUID
+	UserID            int64
 	Username          string
 	Pwhash            string
 	Role              int64

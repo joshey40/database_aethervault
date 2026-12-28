@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/go-chi/render"
+	dbqueries "github.com/joshey40/database_aethervault/internal/db/gen"
 	"github.com/joshey40/database_aethervault/internal/services"
 )
 
@@ -52,7 +53,7 @@ func (e *ErrResponse) Render(w http.ResponseWriter, r *http.Request) error {
 }
 
 type UserPullResponse struct {
-	services.SyncObject
+	services.PullObject
 }
 
 func (us *UserPullResponse) Render(w http.ResponseWriter, r *http.Request) error {
@@ -64,5 +65,14 @@ type CurrVersionResponse struct {
 }
 
 func (us *CurrVersionResponse) Render(w http.ResponseWriter, r *http.Request) error {
+	return nil
+}
+
+type UserPushData struct {
+	Folders           []dbqueries.GetAllFoldersFromUserWithVerRow `json:"Folders"`
+	CollectionEntries []dbqueries.GetAllCEsFromUserWithVerRow     `json:"CollectionEntries"`
+}
+
+func (rd *UserPushData) Bind(r *http.Request) error {
 	return nil
 }

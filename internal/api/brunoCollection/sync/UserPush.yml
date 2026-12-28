@@ -1,0 +1,42 @@
+info:
+  name: UserPush
+  type: http
+  seq: 3
+
+http:
+  method: POST
+  url: "{{localhost}}/sync/3"
+  headers:
+    - name: Authorization
+      value: BEARER {{token}}
+  body:
+    type: json
+    data: |-
+      {
+        "Folders": [],
+        "CollectionEntries": [
+          {
+            "ScryfallID": "otherID",
+            "IsProxy": 1,
+            "IsAltered": 1,
+            "IsSigned": 1,
+            "Quality": 4,
+            "UserID": 1,
+            "Finish": 2,
+            "FolderID": "reference1",
+            "VersionAt": 1,
+            "IsOwned": 0,
+            "AddedAt": 123456,
+            "ReferenceID": "referenceCollectionEntry",
+            "Deleted": 0
+          }
+        ]
+      }
+  auth: inherit
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

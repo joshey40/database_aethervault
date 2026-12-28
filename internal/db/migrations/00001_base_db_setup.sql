@@ -28,7 +28,7 @@ CREATE TABLE CollectionEntries (
 	version_at INTEGER NOT NULL,
 	is_owned INTEGER NOT NULL,
 	added_at INTEGER NOT NULL,
-	reference_id TEXT NOT NULL,
+	reference_id TEXT UNIQUE NOT NULL,
 	deleted INTEGER NOT NULL,
 	FOREIGN KEY (user_id) REFERENCES Users(user_id),
 	FOREIGN KEY (folder_id) REFERENCES Folders(reference_id)

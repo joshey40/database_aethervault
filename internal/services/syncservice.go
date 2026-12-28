@@ -13,10 +13,15 @@ type SyncService struct {
 	Queries *dbqueries.Queries
 }
 
-type SyncObject struct {
+type PullObject struct {
 	CurrVersion       int
 	Folders           []dbqueries.GetAllFoldersFromUserWithVerRow
-	CollectionEntries []dbqueries.GetAllCollectionEntriesFromUserWithVerRow
+	CollectionEntries []dbqueries.GetAllCEsFromUserWithVerRow
+}
+
+type PushObject struct {
+	Folders           []dbqueries.GetAllFoldersFromUserWithVerRow
+	CollectionEntries []dbqueries.GetAllCEsFromUserWithVerRow
 }
 
 func NewSyncService(db *sql.DB, queries *dbqueries.Queries) *SyncService {
@@ -26,7 +31,7 @@ func NewSyncService(db *sql.DB, queries *dbqueries.Queries) *SyncService {
 	}
 }
 
-func (s *SyncService) UserPush(ctx context.Context, data *SyncObject, userVersion int, userID int64) error {
+func (s *SyncService) UserPush(ctx context.Context, data *PushObject, userVersion int, userID int64) error {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
 		return ErrNegVersion
@@ -52,7 +57,7 @@ func (s *SyncService) UserPush(ctx context.Context, data *SyncObject, userVersio
 		}
 	}
 
-	// newVersion := collVersion + 1
+	newVersion := collVersion + 1
 
 	tx, err := s.DB.BeginTx(ctx, &sql.TxOptions{Isolation: 0})
 	if err != nil {
@@ -62,6 +67,7 @@ func (s *SyncService) UserPush(ctx context.Context, data *SyncObject, userVersio
 	defer tx.Rollback()
 	qtx := s.Queries.WithTx(tx)
 	for _, folder := range data.Folders {
+		folder.VersionAt = newVersion
 		params := dbqueries.CreateFolderParams(folder)
 		_, err = qtx.CreateFolder(ctx, params)
 		if err != nil {
@@ -70,22 +76,32 @@ func (s *SyncService) UserPush(ctx context.Context, data *SyncObject, userVersio
 		}
 	}
 	for _, ce := range data.CollectionEntries {
-		params := dbqueries.CreateCollectionEntryParams(ce)
-		_, err = qtx.CreateCollectionEntry(ctx, params)
+		ce.VersionAt = newVersion
+		params := dbqueries.UpsertCEParams(ce)
+		_, err = qtx.UpsertCE(ctx, params)
 		if err != nil {
-			zap.L().Warn("Collection entry could not be created", zap.Error(err))
+			zap.L().Warn("Collection entry could not be created or updated", zap.Error(err))
 			return ErrInvalidPushData
 		}
+	}
+	params := dbqueries.UpdateUserCollVerParams{
+		CollectionVersion: newVersion,
+		UserID:            userID,
+	}
+	err = qtx.UpdateUserCollVer(ctx, params)
+	if err != nil {
+		zap.L().Error("Could not update user collection version (however we landed here)", zap.Error(err))
+		return ErrInternal
 	}
 	tx.Commit()
 
 	return nil
 }
 
-func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID int64) (*SyncObject, error) {
+func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID int64) (*PullObject, error) {
 	if userVersion < 0 {
 		zap.L().Warn("User version cannot be negative", zap.Int("user version", userVersion))
-		return &SyncObject{}, ErrNegVersion
+		return &PullObject{}, ErrNegVersion
 	}
 
 	folderQueryParams := dbqueries.GetAllFoldersFromUserWithVerParams{
@@ -95,33 +111,33 @@ func (s *SyncService) UserPull(ctx context.Context, userVersion int, userID int6
 	folders, err := s.Queries.GetAllFoldersFromUserWithVer(ctx, folderQueryParams)
 	if err != nil {
 		zap.L().Error("Retreiving user folders was not successful", zap.Error(err))
-		return &SyncObject{}, ErrInternal
+		return &PullObject{}, ErrInternal
 	}
 
 	user, err := s.Queries.GetUserByID(ctx, userID)
 	if err != nil {
 		zap.L().Error("Retreiving user was not successful", zap.Error(err))
-		return &SyncObject{}, ErrInternal
+		return &PullObject{}, ErrInternal
 	}
 
-	collectionEntryQueryParams := dbqueries.GetAllCollectionEntriesFromUserWithVerParams{
+	collectionEntryQueryParams := dbqueries.GetAllCEsFromUserWithVerParams{
 		UserID:      userID,
 		UserVersion: int64(userVersion),
 	}
 
-	collectionEntries, err := s.Queries.GetAllCollectionEntriesFromUserWithVer(ctx, collectionEntryQueryParams)
+	collectionEntries, err := s.Queries.GetAllCEsFromUserWithVer(ctx, collectionEntryQueryParams)
 	if err != nil {
 		zap.L().Error("Retreiving user collection entries was not successful", zap.Error(err))
-		return &SyncObject{}, ErrInternal
+		return &PullObject{}, ErrInternal
 	}
 
-	syncObject := SyncObject{
+	PullObject := PullObject{
 		CurrVersion:       int(user.CollectionVersion),
 		Folders:           folders,
 		CollectionEntries: collectionEntries,
 	}
 
-	return &syncObject, nil
+	return &PullObject, nil
 }
 
 func (s *SyncService) CurrVersion(ctx context.Context, userID int64) (int, error) {

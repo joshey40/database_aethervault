@@ -11,7 +11,7 @@ import (
 	"github.com/joshey40/database_aethervault/internal/db"
 )
 
-const createCollectionEntry = `-- name: CreateCollectionEntry :one
+const createCE = `-- name: CreateCE :one
 INSERT INTO CollectionEntries (
   scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted
 ) VALUES (
@@ -19,7 +19,7 @@ INSERT INTO CollectionEntries (
 ) RETURNING collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted
 `
 
-type CreateCollectionEntryParams struct {
+type CreateCEParams struct {
 	ScryfallID  string
 	IsProxy     int64
 	IsAltered   int64
@@ -35,8 +35,8 @@ type CreateCollectionEntryParams struct {
 	Deleted     int64
 }
 
-func (q *Queries) CreateCollectionEntry(ctx context.Context, arg CreateCollectionEntryParams) (Collectionentry, error) {
-	row := q.db.QueryRowContext(ctx, createCollectionEntry,
+func (q *Queries) CreateCE(ctx context.Context, arg CreateCEParams) (Collectionentry, error) {
+	row := q.db.QueryRowContext(ctx, createCE,
 		arg.ScryfallID,
 		arg.IsProxy,
 		arg.IsAltered,
@@ -210,14 +210,14 @@ func (q *Queries) DeleteUser(ctx context.Context, userID int64) error {
 	return err
 }
 
-const getAllCollectionEntriesFromUser = `-- name: GetAllCollectionEntriesFromUser :many
+const getAllCEsFromUser = `-- name: GetAllCEsFromUser :many
 SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted FROM CollectionEntries
 WHERE user_id = ?1
 ORDER BY collection_entry_id
 `
 
-func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID int64) ([]Collectionentry, error) {
-	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUser, userID)
+func (q *Queries) GetAllCEsFromUser(ctx context.Context, userID int64) ([]Collectionentry, error) {
+	rows, err := q.db.QueryContext(ctx, getAllCEsFromUser, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -254,17 +254,17 @@ func (q *Queries) GetAllCollectionEntriesFromUser(ctx context.Context, userID in
 	return items, nil
 }
 
-const getAllCollectionEntriesFromUserWithVer = `-- name: GetAllCollectionEntriesFromUserWithVer :many
+const getAllCEsFromUserWithVer = `-- name: GetAllCEsFromUserWithVer :many
 SELECT scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted FROM CollectionEntries
 WHERE user_id = ?1 AND version_at > ?2
 `
 
-type GetAllCollectionEntriesFromUserWithVerParams struct {
+type GetAllCEsFromUserWithVerParams struct {
 	UserID      int64
 	UserVersion int64
 }
 
-type GetAllCollectionEntriesFromUserWithVerRow struct {
+type GetAllCEsFromUserWithVerRow struct {
 	ScryfallID  string
 	IsProxy     int64
 	IsAltered   int64
@@ -280,15 +280,15 @@ type GetAllCollectionEntriesFromUserWithVerRow struct {
 	Deleted     int64
 }
 
-func (q *Queries) GetAllCollectionEntriesFromUserWithVer(ctx context.Context, arg GetAllCollectionEntriesFromUserWithVerParams) ([]GetAllCollectionEntriesFromUserWithVerRow, error) {
-	rows, err := q.db.QueryContext(ctx, getAllCollectionEntriesFromUserWithVer, arg.UserID, arg.UserVersion)
+func (q *Queries) GetAllCEsFromUserWithVer(ctx context.Context, arg GetAllCEsFromUserWithVerParams) ([]GetAllCEsFromUserWithVerRow, error) {
+	rows, err := q.db.QueryContext(ctx, getAllCEsFromUserWithVer, arg.UserID, arg.UserVersion)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []GetAllCollectionEntriesFromUserWithVerRow
+	var items []GetAllCEsFromUserWithVerRow
 	for rows.Next() {
-		var i GetAllCollectionEntriesFromUserWithVerRow
+		var i GetAllCEsFromUserWithVerRow
 		if err := rows.Scan(
 			&i.ScryfallID,
 			&i.IsProxy,
@@ -458,13 +458,13 @@ func (q *Queries) GetAllFoldersFromUserWithVer(ctx context.Context, arg GetAllFo
 	return items, nil
 }
 
-const getCollectionEntryByID = `-- name: GetCollectionEntryByID :one
+const getCEByID = `-- name: GetCEByID :one
 SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted FROM  CollectionEntries
 WHERE collection_entry_id = ?1
 `
 
-func (q *Queries) GetCollectionEntryByID(ctx context.Context, collectionEntryID int64) (Collectionentry, error) {
-	row := q.db.QueryRowContext(ctx, getCollectionEntryByID, collectionEntryID)
+func (q *Queries) GetCEByID(ctx context.Context, collectionEntryID int64) (Collectionentry, error) {
+	row := q.db.QueryRowContext(ctx, getCEByID, collectionEntryID)
 	var i Collectionentry
 	err := row.Scan(
 		&i.CollectionEntryID,
@@ -599,15 +599,15 @@ func (q *Queries) GetUserCollVer(ctx context.Context, userID int64) (int64, erro
 	return collection_version, err
 }
 
-const listCollectionEntries = `-- name: ListCollectionEntries :many
+const listCEs = `-- name: ListCEs :many
 
 SELECT collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted FROM CollectionEntries
 ORDER BY collection_entry_id
 `
 
 // ----------- CollectionEntry -------------
-func (q *Queries) ListCollectionEntries(ctx context.Context) ([]Collectionentry, error) {
-	rows, err := q.db.QueryContext(ctx, listCollectionEntries)
+func (q *Queries) ListCEs(ctx context.Context) ([]Collectionentry, error) {
+	rows, err := q.db.QueryContext(ctx, listCEs)
 	if err != nil {
 		return nil, err
 	}
@@ -790,4 +790,77 @@ type UpdateUserPWParams struct {
 func (q *Queries) UpdateUserPW(ctx context.Context, arg UpdateUserPWParams) error {
 	_, err := q.db.ExecContext(ctx, updateUserPW, arg.Pwhash, arg.UserID)
 	return err
+}
+
+const upsertCE = `-- name: UpsertCE :one
+INSERT INTO CollectionEntries (
+  scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted
+) VALUES (
+  ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13
+) ON CONFLICT (reference_id) DO UPDATE SET 
+  scryfall_id = excluded.scryfall_id,
+  is_proxy = excluded.is_proxy,
+  is_altered = excluded.is_altered,
+  is_signed = excluded.is_signed,
+  quality = excluded.quality,
+  user_id = excluded.user_id, 
+  finish = excluded.finish, 
+  folder_id = excluded.folder_id, 
+  version_at = excluded.version_at, 
+  is_owned = excluded.is_owned, 
+  added_at = excluded.added_at, 
+  deleted = excluded.deleted
+RETURNING collection_entry_id, scryfall_id, is_proxy, is_altered, is_signed, quality, user_id, finish, folder_id, version_at, is_owned, added_at, reference_id, deleted
+`
+
+type UpsertCEParams struct {
+	ScryfallID  string
+	IsProxy     int64
+	IsAltered   int64
+	IsSigned    int64
+	Quality     int64
+	UserID      int64
+	Finish      int64
+	FolderID    db.NullString
+	VersionAt   int64
+	IsOwned     int64
+	AddedAt     int64
+	ReferenceID string
+	Deleted     int64
+}
+
+func (q *Queries) UpsertCE(ctx context.Context, arg UpsertCEParams) (Collectionentry, error) {
+	row := q.db.QueryRowContext(ctx, upsertCE,
+		arg.ScryfallID,
+		arg.IsProxy,
+		arg.IsAltered,
+		arg.IsSigned,
+		arg.Quality,
+		arg.UserID,
+		arg.Finish,
+		arg.FolderID,
+		arg.VersionAt,
+		arg.IsOwned,
+		arg.AddedAt,
+		arg.ReferenceID,
+		arg.Deleted,
+	)
+	var i Collectionentry
+	err := row.Scan(
+		&i.CollectionEntryID,
+		&i.ScryfallID,
+		&i.IsProxy,
+		&i.IsAltered,
+		&i.IsSigned,
+		&i.Quality,
+		&i.UserID,
+		&i.Finish,
+		&i.FolderID,
+		&i.VersionAt,
+		&i.IsOwned,
+		&i.AddedAt,
+		&i.ReferenceID,
+		&i.Deleted,
+	)
+	return i, err
 }

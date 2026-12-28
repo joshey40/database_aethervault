@@ -44,7 +44,37 @@ func (h *SyncHandler) CurrVersion(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *SyncHandler) UserPush(w http.ResponseWriter, r *http.Request) {
-	// h.sv.UserPush(r.Context())
+	userVersion, err := strconv.Atoi(r.PathValue("version"))
+	if err != nil {
+		zap.L().Error("Version must be an integer", zap.Error(err))
+		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+		return
+	}
+	_, claims, _ := jwtauth.FromContext(r.Context())
+	userfID, ok := claims["user_id"].(float64)
+	if !ok {
+		zap.L().Error("Could not read and convert user_id to string")
+		render.Render(w, r, MakeErrResponse(500, services.ErrInternal.Error()))
+		return
+	}
+	userID := int64(userfID)
+
+	pushData := &UserPushData{}
+	err = render.Bind(r, pushData)
+	if err != nil {
+		zap.L().Error("Reading Body of UserPush api call failed", zap.Error(err))
+		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+		return
+	}
+
+	err = h.sv.UserPush(r.Context(), (*services.PushObject)(pushData), userVersion, userID)
+	if err != nil {
+		zap.L().Debug("Error", zap.Error(err))
+		render.Render(w, r, MakeErrResponse(400, services.ErrInvalidRequest.Error()))
+		return
+	}
+
+	render.Status(r, http.StatusOK)
 }
 
 func (h *SyncHandler) UserPull(w http.ResponseWriter, r *http.Request) {

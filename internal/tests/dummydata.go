@@ -154,7 +154,7 @@ func (d *DummyData) CreateData() {
 		ReferenceID:  "reference3",
 	}
 
-	ceParams := dbqueries.CreateCollectionEntryParams{
+	ceParams := dbqueries.CreateCEParams{
 		ScryfallID:  "scryfallID",
 		IsProxy:     0,
 		IsAltered:   0,
@@ -179,7 +179,7 @@ func (d *DummyData) CreateData() {
 		zap.L().Error("Could not create folder 3", zap.Error(err))
 		return
 	}
-	_, err = d.Queries.CreateCollectionEntry(ctx, ceParams)
+	_, err = d.Queries.CreateCE(ctx, ceParams)
 	if err != nil {
 		zap.L().Error("Could not create collection entry", zap.Error(err))
 		return
@@ -256,7 +256,7 @@ func (d *DummyData) CreateData() {
 		}
 	}
 	for _, param := range *dummyCEParams {
-		_, err = qtx.CreateCollectionEntry(ctx, param)
+		_, err = qtx.CreateCE(ctx, param)
 		if err != nil {
 			zap.L().Error("Could not create collection entry", zap.Error(err))
 			return
@@ -416,8 +416,8 @@ func createDummyFolderParams(amount int, users []dbqueries.User) (*[]dbqueries.C
 	return &folderParams, nil
 }
 
-func createDummyCEParams(amount int, users []dbqueries.User, folders []dbqueries.Folder) (*[]dbqueries.CreateCollectionEntryParams, error) {
-	var ceParams []dbqueries.CreateCollectionEntryParams
+func createDummyCEParams(amount int, users []dbqueries.User, folders []dbqueries.Folder) (*[]dbqueries.CreateCEParams, error) {
+	var ceParams []dbqueries.CreateCEParams
 	var referenceIDs []string
 	scryfallPath := "internal/tests/scryfall_ids.txt"
 	file, err := os.Open(scryfallPath)
@@ -474,7 +474,7 @@ func createDummyCEParams(amount int, users []dbqueries.User, folders []dbqueries
 			}
 
 		}
-		ceParams = append(ceParams, dbqueries.CreateCollectionEntryParams(ce))
+		ceParams = append(ceParams, dbqueries.CreateCEParams(ce))
 	}
 	return &ceParams, nil
 }

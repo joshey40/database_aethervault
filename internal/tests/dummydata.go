@@ -1,8 +1,10 @@
 package tests
 
 import (
+	"bufio"
 	"context"
 	"database/sql"
+	"os"
 	"slices"
 
 	"github.com/alexedwards/argon2id"
@@ -415,6 +417,22 @@ func createDummyFolderParams(amount int, users []dbqueries.User) (*[]dbqueries.C
 func createDummyCEParams(amount int, users []dbqueries.User, folders []dbqueries.Folder) (*[]dbqueries.CreateCollectionEntryParams, error) {
 	var ceParams []dbqueries.CreateCollectionEntryParams
 	var referenceIDs []string
+	scryfallPath := "internal/tests/scryfall_ids.txt"
+	file, err := os.Open(scryfallPath)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	var ids []string
+	scanner := bufio.NewScanner(file)
+	for scanner.Scan() {
+		ids = append(ids, scanner.Text())
+	}
+	err = scanner.Err()
+	if err != nil {
+		return nil, err
+	}
 
 	for range amount {
 		ce := dummyCollectionEntry{}
@@ -422,6 +440,8 @@ func createDummyCEParams(amount int, users []dbqueries.User, folders []dbqueries
 		if err != nil {
 			return &ceParams, err
 		}
+		numID := gofakeit.IntRange(0, len(ids)-1)
+		ce.ScryfallID = ids[numID]
 
 		isInFolder := gofakeit.Bool()
 		if isInFolder {

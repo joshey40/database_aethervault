@@ -22,6 +22,7 @@ type Collectionentry struct {
 	IsOwned           int64
 	AddedAt           int64
 	ReferenceID       string
+	Deleted           int64
 }
 
 type Device struct {
@@ -45,6 +46,7 @@ type Folder struct {
 	FolderType   string
 	AddedAt      int64
 	ReferenceID  string
+	Deleted      int64
 }
 
 type User struct {

@@ -29,6 +29,7 @@ CREATE TABLE CollectionEntries (
 	is_owned INTEGER NOT NULL,
 	added_at INTEGER NOT NULL,
 	reference_id TEXT NOT NULL,
+	deleted INTEGER NOT NULL,
 	FOREIGN KEY (user_id) REFERENCES Users(user_id),
 	FOREIGN KEY (folder_id) REFERENCES Folders(reference_id)
 );
@@ -46,6 +47,7 @@ CREATE TABLE Folders (
 	folder_type TEXT NOT NULL,
 	added_at INTEGER NOT NULL,
 	reference_id TEXT UNIQUE NOT NULL,
+	deleted INTEGER NOT NULL,
 	FOREIGN KEY (parent_folder) REFERENCES Folders(reference_id),
 	FOREIGN KEY (user_id) REFERENCES Users(user_id)
 );

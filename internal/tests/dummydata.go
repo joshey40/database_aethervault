@@ -48,6 +48,7 @@ type dummyFolder struct {
 	FolderType   string        `fake:"-"`
 	AddedAt      int64         `fake:"{number:1790000000, 1799999999}"`
 	ReferenceID  string        `fake:"-"`
+	Deleted      int64         `fake:"{number:0,0}"`
 }
 
 type dummyCollectionEntry struct {
@@ -63,6 +64,7 @@ type dummyCollectionEntry struct {
 	IsOwned     int64         `fake:"{number:0,1}"`
 	AddedAt     int64         `fake:"{number:1790000000, 1799999999}"`
 	ReferenceID string        `fake:"-"`
+	Deleted     int64         `fake:"{number:0,1}"`
 }
 
 func (d *DummyData) CreateData() {
